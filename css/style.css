@@ -127,6 +127,33 @@ canvas {
     pointer-events: none;
     z-index: 30;
     transition: opacity 1s;
+    text-align: center;
+    white-space: normal;
+    max-width: 90%;
+    line-height: 1.4;
+}
+
+.gesture-panel {
+    position: absolute;
+    top: 80px;
+    right: 20px;
+    background: #000000aa;
+    backdrop-filter: blur(12px);
+    padding: 10px 16px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    color: #aaffdd;
+    font-family: monospace;
+    pointer-events: none;
+    z-index: 20;
+    border-right: 3px solid #ffaa44;
+    max-width: 220px;
+}
+
+.gesture-panel h4 {
+    font-size: 0.8rem;
+    margin-bottom: 6px;
+    color: #ffcc88;
 }
 
 .restart-btn {
@@ -155,4 +182,5 @@ canvas {
     .score-board, .health-board, .timer-board { font-size: 1rem; padding: 4px 12px;}
     .score-board span, .health-board span, .timer-board span { font-size: 1.2rem;}
     .hand-status { font-size: 0.7rem; padding: 4px 10px;}
+    .gesture-panel { display: none; }
 }
