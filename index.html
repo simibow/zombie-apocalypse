@@ -3,73 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Futuristic Health Scanner</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Apocalypse Command Dashboard</title>
+  <link rel="stylesheet" href="dashboard/style.css" />
 </head>
 <body>
-<div class="scanner-app" id="app">
-  <video id="webcam" autoplay playsinline muted></video>
-  <div class="video-tint"></div>
-  <div id="scanBeam" class="scan-beam"></div>
-  <canvas id="overlayCanvas"></canvas>
+  <div class="scanner-app">
+    <video id="webcam" autoplay playsinline muted></video>
+    <div class="video-tint"></div>
+    <canvas id="overlayCanvas"></canvas>
 
-  <header class="top-bar">
-    <h1 class="title">NEURAL HEALTH SCANNER</h1>
-    <p class="subtitle">Contactless diagnostics</p>
-  </header>
+    <header class="top-bar">
+      <h1 class="title">SURVIVAL COMMAND</h1>
+      <p class="subtitle">Gesture-operated control hub</p>
+    </header>
 
-  <main class="hud right-panel">
-    <div
-      id="scanBtn"
-      class="action-button gesture-target"
-      data-action="scan"
-      aria-label="Scan"
-    >
-      SCAN
-    </div>
-
-    <section id="resultsPanel" class="results-panel hidden" aria-live="polite">
-      <h2>Vitals</h2>
-      <div class="metric-row"><span>Heartbeat</span><strong id="heartbeatValue">--</strong></div>
-      <div class="metric-row"><span>Temperature</span><strong id="temperatureValue">--</strong></div>
-      <div class="metric-row"><span>Exhaustion</span><strong id="exhaustionValue">--</strong></div>
-      <div class="metric-row"><span>Recovery Time</span><strong id="recoveryValue">--</strong></div>
-      <div class="metric-row"><span>Overall Health</span><strong id="healthValue">--</strong></div>
-      <div class="metric-row"><span>Wound Check</span><strong id="woundValue">--</strong></div>
-    </section>
-
-    <div
-      id="instructionsBtn"
-      class="action-button gesture-target hidden"
-      data-action="instructions"
-      aria-label="Instructions"
-    >
-      INSTRUCTIONS
-    </div>
-
-    <p id="statusText" class="status-text">Allow camera access, then hover and hold over SCAN.</p>
-  </main>
-</div>
-
-<div id="modal" class="modal hidden">
-  <div class="modal-content">
-    <h2>Medical Guidance</h2>
-    <div id="instructionsText" class="instructions-text"></div>
-    <div
-      id="closeModalBtn"
-      class="action-button gesture-target modal-close"
-      data-action="close-modal"
-      aria-label="Close instructions"
-    >
-      Close
-    </div>
+    <main class="hud right-panel">
+      <div id="mapBtn" class="action-button gesture-target" data-action="map">MAP</div>
+      <div id="scanBtn" class="action-button gesture-target" data-action="health">HEALTH SCAN</div>
+      <div id="trainBtn" class="action-button gesture-target" data-action="train">TRAIN MODE</div>
+      <p id="statusText" class="status-text">Raise your hand, hover and hold over a mode to open it.</p>
+    </main>
   </div>
-</div>
 
-<div id="gestureCursor" class="gesture-cursor hidden"></div>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
-<script src="script.js"></script>
+  <div id="gestureCursor" class="gesture-cursor hidden"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+  <script src="dashboard/script.js"></script>
 </body>
 </html>
