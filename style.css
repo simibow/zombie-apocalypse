@@ -213,7 +213,7 @@ body {
   border-radius: 50%;
   border: 2px solid #c1844f;
   box-shadow: 0 0 12px rgba(193, 132, 79, 0.72);
-  z-index: 40;
+  z-index: 70;
   transition: transform 80ms linear, border-color 120ms ease;
 }
 
