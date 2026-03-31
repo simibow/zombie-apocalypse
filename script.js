@@ -92,6 +92,11 @@ function getHoveredTarget(x, y) {
   return null;
 }
 
+function getActiveHoldDuration() {
+  const isModalVisible = !modal.classList.contains("hidden");
+  return isModalVisible ? 550 : HOLD_DURATION_MS;
+}
+
 function updateCursor(x, y, isTargeting, holdProgress) {
   gestureCursor.classList.remove("hidden");
   gestureCursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
@@ -195,6 +200,8 @@ function buildInstructions(data) {
 
 function closeModal() {
   modal.classList.add("hidden");
+  clearHoverState();
+  lastActivationTime = 0;
   setStatus("Modal closed. Hover and hold over SCAN for another pass.");
 }
 
@@ -205,6 +212,8 @@ function openInstructions() {
   }
   instructionsText.innerHTML = buildInstructions(lastData);
   modal.classList.remove("hidden");
+  clearHoverState();
+  lastActivationTime = 0;
   setStatus("Hover and hold on Close to return.");
 }
 
@@ -287,9 +296,10 @@ function processGesture(landmarks) {
   }
 
   let holdProgress = 0;
+  const holdDuration = getActiveHoldDuration();
   if (hoverTarget) {
     hoverTarget.classList.add("hovered");
-    holdProgress = ((now - hoverStartTime) / HOLD_DURATION_MS) * 100;
+    holdProgress = ((now - hoverStartTime) / holdDuration) * 100;
   }
 
   updateCursor(cursorX, cursorY, Boolean(hoverTarget), holdProgress);
@@ -300,7 +310,8 @@ function processGesture(landmarks) {
     thumbTip.z - indexTip.z
   );
   const isPinched = distance < 0.055;
-  const canActivate = now - lastActivationTime > ACTIVATION_COOLDOWN_MS;
+  const cooldown = hoverTarget?.dataset?.action === "close-modal" ? 250 : ACTIVATION_COOLDOWN_MS;
+  const canActivate = now - lastActivationTime > cooldown;
   const holdCompleted = hoverTarget && holdProgress >= 100;
   const pinchTriggered = hoverTarget && isPinched && !wasPinched;
 
@@ -386,3 +397,4 @@ scanBtn.classList.remove("hidden");
 closeModalBtn.classList.remove("hidden");
 
 startScanner();
+

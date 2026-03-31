@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -12,15 +13,12 @@
   <div id="scanBeam" class="scan-beam"></div>
   <canvas id="overlayCanvas"></canvas>
 
-  <main class="hud">
+  <header class="top-bar">
     <h1 class="title">NEURAL HEALTH SCANNER</h1>
     <p class="subtitle">Gesture-driven contactless diagnostics</p>
+  </header>
 
-    <section class="silhouette-wrap">
-      <div id="avatar" class="avatar-outline" aria-hidden="true"></div>
-      <div class="avatar-glow" aria-hidden="true"></div>
-    </section>
-
+  <main class="hud right-panel">
     <div
       id="scanBtn"
       class="action-button gesture-target"
@@ -69,10 +67,9 @@
     </div>
   </div>
 </div>
-
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
 <script src="script.js"></script>
-
+</body>
 </html>

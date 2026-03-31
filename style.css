@@ -1,3 +1,5 @@
+style
+
 :root {
   --bg: #030812;
   --panel: rgba(4, 18, 35, 0.76);
@@ -50,23 +52,23 @@ body {
 #webcam {
   object-fit: cover;
   transform: scaleX(-1);
-  opacity: 0.19;
-  filter: saturate(0.7) contrast(1.1);
+  opacity: 0.5;
+  filter: saturate(0.9) contrast(1.08) brightness(0.92);
   transition: filter 320ms ease, opacity 320ms ease;
 }
 
 .scanner-app.scanning #webcam {
-  filter: blur(2px) saturate(1.2) brightness(1.1);
-  opacity: 0.28;
+  filter: blur(2px) saturate(1.15) brightness(1.02);
+  opacity: 0.62;
 }
 
 .video-tint {
   background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(3, 8, 18, 0.7) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(3, 8, 18, 0.45) 100%),
     repeating-linear-gradient(
       to bottom,
-      rgba(17, 89, 133, 0.06) 0px,
-      rgba(17, 89, 133, 0.06) 2px,
+      rgba(17, 89, 133, 0.04) 0px,
+      rgba(17, 89, 133, 0.04) 2px,
       transparent 2px,
       transparent 5px
     );
@@ -77,95 +79,62 @@ body {
   z-index: 4;
 }
 
+.top-bar {
+  position: absolute;
+  top: 1.2rem;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  text-align: center;
+  padding: 0 1rem;
+}
+
 .hud {
   position: relative;
   z-index: 5;
-  width: min(680px, 94vw);
-  padding: clamp(1rem, 2vw, 1.6rem);
-  text-align: center;
+  width: min(520px, 34vw);
+  min-width: 360px;
+  padding: clamp(1rem, 1.8vw, 1.3rem);
+  text-align: left;
   border: 1px solid var(--line-soft);
-  background: linear-gradient(180deg, rgba(8, 24, 45, 0.72) 0%, rgba(4, 11, 23, 0.68) 100%);
+  background: linear-gradient(180deg, rgba(8, 24, 45, 0.66) 0%, rgba(4, 11, 23, 0.62) 100%);
   box-shadow:
     0 0 0 1px rgba(120, 220, 255, 0.15) inset,
     0 20px 60px rgba(0, 0, 0, 0.5),
     0 0 30px rgba(21, 165, 255, 0.25);
   backdrop-filter: blur(3px);
+  margin-left: auto;
+  margin-right: 3vw;
 }
 
 .title {
-  margin: 0;
+  margin: 0 0 0.25rem;
   letter-spacing: 0.2em;
   font-size: clamp(1rem, 1.65vw, 1.18rem);
   color: #b6ebff;
 }
 
 .subtitle {
-  margin: 0.5rem 0 1rem;
+  margin: 0;
   font-size: 0.84rem;
   letter-spacing: 0.08em;
   color: var(--muted);
 }
 
-.silhouette-wrap {
-  position: relative;
-  margin: 0 auto 1.1rem;
-  width: min(280px, 62vw);
-  height: min(360px, 48vh);
-}
-
-.avatar-outline {
+.right-panel {
   position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 100%;
-  max-width: 250px;
-  height: 100%;
-  max-height: 340px;
-  border-radius: 44% 44% 46% 46% / 20% 20% 70% 70%;
-  border: 2px solid rgba(55, 208, 255, 0.88);
-  box-shadow:
-    0 0 12px rgba(24, 200, 255, 0.55),
-    0 0 36px rgba(24, 200, 255, 0.16);
-}
-
-.avatar-outline::before,
-.avatar-outline::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.avatar-outline::before {
-  top: 10%;
-  width: 37%;
-  height: 22%;
-  border-radius: 50%;
-  border: 2px solid rgba(80, 224, 255, 0.86);
-}
-
-.avatar-outline::after {
-  top: 37%;
-  width: 58%;
-  height: 48%;
-  border-radius: 46% 46% 40% 40%;
-  border: 2px solid rgba(80, 224, 255, 0.86);
-}
-
-.avatar-glow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 45%, rgba(38, 180, 255, 0.26) 0%, rgba(38, 180, 255, 0) 65%);
-  filter: blur(18px);
+  top: 6.4rem;
+  right: 0;
+  left: auto;
 }
 
 .action-button {
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  min-width: 180px;
+  min-width: 200px;
   padding: 0.7rem 1.2rem;
-  margin: 0.4rem auto;
+  margin: 0.45rem 0;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: rgba(5, 34, 58, 0.3);
@@ -190,8 +159,8 @@ body {
 }
 
 .results-panel {
-  margin: 0.85rem auto 0.35rem;
-  width: min(470px, 92%);
+  margin: 0.85rem 0 0.35rem;
+  width: 100%;
   padding: 0.9rem 1rem;
   border: 1px solid rgba(24, 200, 255, 0.65);
   border-radius: 0.6rem;
@@ -235,6 +204,7 @@ body {
   color: var(--muted);
   font-size: 0.82rem;
   letter-spacing: 0.04em;
+  text-align: left;
 }
 
 .scan-beam {
@@ -268,7 +238,7 @@ body {
   border-radius: 50%;
   border: 2px solid #8ceaff;
   box-shadow: 0 0 14px rgba(24, 200, 255, 0.78);
-  z-index: 10;
+  z-index: 40;
   transition: transform 80ms linear, border-color 120ms ease;
 }
 
@@ -291,16 +261,18 @@ body {
 .modal {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 30;
   background: rgba(1, 5, 10, 0.84);
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   align-items: center;
+  padding-right: clamp(1rem, 3.5vw, 4rem);
   animation: fadeIn 220ms ease;
 }
 
 .modal-content {
-  width: min(540px, 92vw);
+  width: min(540px, 34vw);
+  min-width: 360px;
   padding: 1rem 1rem 1.1rem;
   border: 1px solid rgba(24, 200, 255, 0.7);
   border-radius: 0.8rem;
@@ -326,6 +298,7 @@ body {
 
 .modal-close {
   margin-top: 0.8rem;
+  min-width: 220px;
 }
 
 .hidden {
@@ -365,16 +338,36 @@ body {
 }
 
 @media (max-width: 680px) {
-  .hud {
-    width: 95vw;
-    padding: 0.8rem;
+  .top-bar {
+    top: 0.75rem;
   }
 
-  .silhouette-wrap {
-    height: min(300px, 42vh);
+  .hud {
+    width: 95vw;
+    min-width: 0;
+    padding: 0.8rem;
+    margin-right: auto;
+  }
+
+  .right-panel {
+    top: auto;
+    left: 50%;
+    right: auto;
+    bottom: 0.7rem;
+    transform: translateX(-50%);
   }
 
   .metric-row {
     font-size: 0.82rem;
+  }
+
+  .modal {
+    justify-content: center;
+    padding-right: 0;
+  }
+
+  .modal-content {
+    width: min(540px, 92vw);
+    min-width: 0;
   }
 }
