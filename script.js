@@ -161,39 +161,74 @@ function buildInstructions(data) {
   const recommendations = [];
 
   if (data.heartbeat > 100) {
-    recommendations.push("Do breathing exercises.");
+    recommendations.push(
+      `Heartbeat ${data.heartbeat} BPM: Breathing exercise needed (pulse is high).`
+    );
+  } else {
+    recommendations.push(
+      `Heartbeat ${data.heartbeat} BPM: Stable, no action needed.`
+    );
   }
 
   if (data.exhaustion >= 7) {
-    recommendations.push("You need at least 2 days of bed rest.");
+    recommendations.push(
+      `Exhaustion ${data.exhaustion}/10: At least 2 days bed rest (severe fatigue).`
+    );
   } else if (data.exhaustion >= 5) {
-    recommendations.push("You should rest.");
+    recommendations.push(
+      `Exhaustion ${data.exhaustion}/10: Rest recommended (moderate fatigue).`
+    );
   } else {
-    recommendations.push("No urgent rest needed.");
+    recommendations.push(
+      `Exhaustion ${data.exhaustion}/10: No urgent rest needed.`
+    );
   }
 
   if (data.health < 25) {
-    recommendations.push("Seek critical medical care.");
+    recommendations.push(
+      `Overall Health ${data.health}%: Seek critical medical care (dangerously low).`
+    );
   } else if (data.health < 50) {
-    recommendations.push("You should rest or take medication.");
+    recommendations.push(
+      `Overall Health ${data.health}%: Rest or medication needed (below safe baseline).`
+    );
+  } else {
+    recommendations.push(
+      `Overall Health ${data.health}%: Acceptable, continue monitoring.`
+    );
   }
 
-  if (data.temperature > 37) {
-    recommendations.push("Use cooling methods (cold compress, hydration).");
-  }
   if (data.temperature > 38) {
-    recommendations.push("Seek medication.");
+    recommendations.push(
+      `Temperature ${data.temperature.toFixed(1)} °C: Medication + cooling needed (fever range).`
+    );
+  } else if (data.temperature > 37) {
+    recommendations.push(
+      `Temperature ${data.temperature.toFixed(1)} °C: Cooling advised (above normal).`
+    );
+  } else {
+    recommendations.push(
+      `Temperature ${data.temperature.toFixed(1)} °C: Normal, no action needed.`
+    );
   }
 
   if (data.wound.includes("Minor")) {
-    recommendations.push("Clean and monitor wounds.");
+    recommendations.push(
+      `Wounds: Minor wounds detected, clean and monitor (infection risk).`
+    );
   } else if (data.wound.includes("Major")) {
-    recommendations.push("Seek medical attention.");
+    recommendations.push(
+      `Wounds: Major wounds detected, seek medical attention now.`
+    );
+  } else {
+    recommendations.push(
+      `Wounds: No wounds detected, no treatment needed.`
+    );
   }
 
-  if (!recommendations.length) {
-    recommendations.push("No urgent actions needed. Maintain hydration and routine monitoring.");
-  }
+  recommendations.push(
+    `Recovery ${data.recovery} hrs: Limit activity until this window passes.`
+  );
 
   return recommendations.map((line) => `• ${line}`).join("<br>");
 }
@@ -397,4 +432,3 @@ scanBtn.classList.remove("hidden");
 closeModalBtn.classList.remove("hidden");
 
 startScanner();
-

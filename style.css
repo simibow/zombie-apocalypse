@@ -67,8 +67,7 @@ body {
   position: relative;
   z-index: 5;
   width: min(520px, 34vw);
-  min-width: 360px;
-  padding: clamp(1rem, 1.8vw, 1.3rem);
+  padding: clamp(1rem, 1.8vw, 1rem);
   text-align: left;
   border: 1px solid #6a4832;
   border-radius: 10px;
@@ -102,15 +101,16 @@ body {
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  min-width: 200px;
-  padding: 0.7rem 1.2rem;
-  margin: 0.45rem 0;
+  min-width: 260px;
+  padding: 0.95rem 1.35rem;
+  margin: 0.6rem 0;
   border: 1px solid #8f5a34;
   border-radius: 999px;
   background: rgba(58, 39, 27, 0.62);
   color: #dec39e;
   letter-spacing: 0.16em;
-  font-size: 0.85rem;
+  font-size: 1.2rem;
+  font-weight: 700;
   transition: transform 160ms ease, box-shadow 160ms ease, color 160ms ease, background 160ms ease;
 }
 
@@ -128,47 +128,57 @@ body {
 }
 
 .results-panel {
-  margin: 0.85rem 0 0.35rem;
-  width: 100%;
-  padding: 0.9rem 1rem;
+  margin: 0.8rem 0 1rem;
+  padding: 1.15rem 1.2rem;
   border: 1px solid #6a4832;
   border-radius: 0.6rem;
   background: rgba(38, 29, 23, 0.9);
   text-align: left;
+  overflow: hidden;
   animation: fadeIn 250ms ease-out;
 }
 
 .results-panel h2 {
   margin: 0 0 0.55rem;
-  font-size: 0.95rem;
+  font-size: 1.35rem;
   letter-spacing: 0.1em;
   color: #cfb188;
 }
 
 .metric-row {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 1rem;
-  padding: 0.24rem 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.45rem 0;
   border-bottom: 1px dashed #5b4333;
-  font-size: 0.88rem;
+  font-size: 1.18rem;
+  line-height: 1.35;
 }
 
 .metric-row:last-child {
   border-bottom: none;
 }
 
+.metric-row span,
+.metric-row strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .metric-row strong {
   color: #e4cda8;
   font-weight: 600;
+  text-align: right;
 }
 
 .status-text {
   min-height: 1.35rem;
-  margin: 0.8rem 0 0;
+  margin: 1rem 0 0;
   color: #ad9274;
-  font-size: 0.82rem;
-  letter-spacing: 0.04em;
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   text-align: left;
 }
 
@@ -226,7 +236,7 @@ body {
 .modal {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: 20;
   background: rgba(18, 14, 11, 0.88);
   display: flex;
   justify-content: flex-end;
@@ -249,14 +259,15 @@ body {
 
 .modal-content h2 {
   margin: 0 0 0.6rem;
-  font-size: 1rem;
+  font-size: 1.35rem;
   letter-spacing: 0.1em;
 }
 
 .instructions-text {
   color: #d7c1a2;
-  line-height: 1.45;
-  font-size: 0.9rem;
+  line-height: 1.6;
+  font-size: 1.22rem;
+  font-weight: 600;
   text-align: left;
   min-height: 120px;
 }
