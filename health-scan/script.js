@@ -284,13 +284,14 @@ function activateTarget(target) {
   if (action === "scan") triggerScan();
   if (action === "instructions") openInstructions();
   if (action === "close-modal") closeModal();
+  if (action === "dashboard") window.location.href = "../";
 }
 
 function drawHand(landmarks) {
   overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
   overlayCtx.lineWidth = 2;
-  overlayCtx.strokeStyle = "rgba(122, 229, 255, 0.45)";
-  overlayCtx.fillStyle = "rgba(122, 229, 255, 0.65)";
+  overlayCtx.strokeStyle = "rgba(193, 132, 79, 0.55)";
+  overlayCtx.fillStyle = "rgba(231, 191, 147, 0.65)";
 
   const connections = window.HAND_CONNECTIONS || [];
   for (const [start, end] of connections) {

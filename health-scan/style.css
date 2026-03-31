@@ -1,5 +1,3 @@
-style
-
 * {
   box-sizing: border-box;
   user-select: none;
@@ -125,6 +123,11 @@ body {
 
 .action-button.locked {
   opacity: 0.4;
+}
+
+.secondary-button {
+  font-size: 0.98rem;
+  opacity: 0.9;
 }
 
 .results-panel {
