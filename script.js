@@ -1,151 +1,388 @@
+const app = document.getElementById("app");
 const video = document.getElementById("webcam");
-const canvas = document.getElementById("canvas");
-const ctx = canvas.getContext("2d");
+const overlayCanvas = document.getElementById("overlayCanvas");
+const overlayCtx = overlayCanvas.getContext("2d");
 
 const scanBtn = document.getElementById("scanBtn");
-const resultsDiv = document.getElementById("results");
 const instructionsBtn = document.getElementById("instructionsBtn");
+const scanBeam = document.getElementById("scanBeam");
+const resultsPanel = document.getElementById("resultsPanel");
+const statusText = document.getElementById("statusText");
+const gestureCursor = document.getElementById("gestureCursor");
 const modal = document.getElementById("modal");
+const closeModalBtn = document.getElementById("closeModalBtn");
 const instructionsText = document.getElementById("instructionsText");
 
+const heartbeatValue = document.getElementById("heartbeatValue");
+const temperatureValue = document.getElementById("temperatureValue");
+const exhaustionValue = document.getElementById("exhaustionValue");
+const recoveryValue = document.getElementById("recoveryValue");
+const healthValue = document.getElementById("healthValue");
+const woundValue = document.getElementById("woundValue");
+
+const HOLD_DURATION_MS = 900;
+const ACTIVATION_COOLDOWN_MS = 1000;
+
+let handDetected = false;
+let isScanning = false;
+let hoverTarget = null;
+let hoverStartTime = 0;
+let lastActivationTime = 0;
+let wasPinched = false;
 let lastData = null;
 
-// ================= CAMERA =================
-async function setupCamera() {
-  const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-  video.srcObject = stream;
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
 }
 
-setupCamera();
+function randomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
 
-// ================= GESTURE TRACKING =================
-const hands = new Hands({
-  locateFile: (file) =>
-    `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-});
+function randomFloat(min, max) {
+  return Math.random() * (max - min) + min;
+}
 
-hands.setOptions({
-  maxNumHands: 1,
-  minDetectionConfidence: 0.7,
-  minTrackingConfidence: 0.7
-});
+function pickWoundState() {
+  const roll = Math.random();
+  if (roll < 0.56) return "No wounds detected";
+  if (roll < 0.86) return "Minor wounds detected";
+  return "Major wounds detected";
+}
 
-hands.onResults(results => {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+function setStatus(text) {
+  statusText.textContent = text;
+}
 
-  if (results.multiHandLandmarks) {
-    for (const landmarks of results.multiHandLandmarks) {
-      const x = landmarks[8].x * window.innerWidth;
-      const y = landmarks[8].y * window.innerHeight;
+function resizeCanvas() {
+  overlayCanvas.width = window.innerWidth;
+  overlayCanvas.height = window.innerHeight;
+}
 
-      // Draw pointer
-      ctx.beginPath();
-      ctx.arc(x, y, 10, 0, 2 * Math.PI);
-      ctx.fillStyle = "cyan";
-      ctx.fill();
+function clearHoverState() {
+  if (hoverTarget) {
+    hoverTarget.classList.remove("hovered");
+  }
+  hoverTarget = null;
+  hoverStartTime = 0;
+  gestureCursor.style.setProperty("--hold-progress", "0");
+  gestureCursor.classList.remove("targeting");
+}
 
-      // Simple "click" gesture: index finger close to thumb
-      const thumb = landmarks[4];
-      const index = landmarks[8];
-      const distance = Math.hypot(
-        thumb.x - index.x,
-        thumb.y - index.y
-      );
+function getEligibleTargets() {
+  const allTargets = Array.from(document.querySelectorAll(".gesture-target"));
+  const isModalVisible = !modal.classList.contains("hidden");
+  return allTargets.filter((target) => {
+    const hidden = target.classList.contains("hidden") || target.classList.contains("locked");
+    if (hidden) return false;
+    const insideModal = Boolean(target.closest(".modal"));
+    if (isModalVisible) return insideModal;
+    return !insideModal;
+  });
+}
 
-      if (distance < 0.05) {
-        triggerScan();
-      }
+function getHoveredTarget(x, y) {
+  const candidates = getEligibleTargets();
+  for (const element of candidates) {
+    const rect = element.getBoundingClientRect();
+    if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+      return element;
     }
   }
-});
-
-const camera = new Camera(video, {
-  onFrame: async () => {
-    await hands.send({ image: video });
-  },
-  width: 640,
-  height: 480
-});
-
-camera.start();
-
-// ================= SCAN =================
-scanBtn.onclick = triggerScan;
-
-function triggerScan() {
-  if (document.getElementById("scanLine")) return;
-
-  const line = document.createElement("div");
-  line.id = "scanLine";
-  document.body.appendChild(line);
-
-  setTimeout(() => {
-    line.remove();
-    generateResults();
-  }, 2000);
+  return null;
 }
 
-// ================= DATA =================
-function generateResults() {
-  const heartbeat = Math.floor(60 + Math.random() * 60);
-  const temp = (36 + Math.random() * 3).toFixed(1);
-  const exhaustion = Math.floor(Math.random() * 10) + 1;
-  const health = Math.floor(Math.random() * 100) + 1;
+function updateCursor(x, y, isTargeting, holdProgress) {
+  gestureCursor.classList.remove("hidden");
+  gestureCursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  gestureCursor.style.setProperty("--hold-progress", String(clamp(holdProgress, 0, 100)));
+  if (isTargeting) {
+    gestureCursor.classList.add("targeting");
+  } else {
+    gestureCursor.classList.remove("targeting");
+  }
+}
 
-  const wounds = ["No wounds detected", "Minor wounds detected", "Major wounds detected"];
-  const wound = wounds[Math.floor(Math.random() * wounds.length)];
+function hideCursor() {
+  gestureCursor.classList.add("hidden");
+  gestureCursor.style.setProperty("--hold-progress", "0");
+  gestureCursor.classList.remove("targeting");
+}
 
-  const recovery = Math.floor(exhaustion * (Math.random() * 10));
+function generateVitals() {
+  const heartbeat = Math.random() < 0.8 ? randomInt(60, 100) : randomInt(101, 120);
+  const temperature = Number(randomFloat(36.0, 39.0).toFixed(1));
+  const exhaustion = randomInt(1, 10);
+  const wound = pickWoundState();
 
-  lastData = { heartbeat, temp, exhaustion, health, wound };
+  let recovery = exhaustion * 5 + randomInt(1, 12);
+  if (temperature > 38) recovery += 12;
+  if (wound === "Minor wounds detected") recovery += 6;
+  if (wound === "Major wounds detected") recovery += 18;
+  recovery = clamp(recovery, 1, 72);
 
-  resultsDiv.classList.remove("hidden");
+  let health = 100;
+  health -= exhaustion * 7;
+  health -= Math.max(0, (temperature - 36.8) * 16);
+  health -= Math.max(0, heartbeat - 100) * 1.2;
+  if (wound === "Minor wounds detected") health -= 12;
+  if (wound === "Major wounds detected") health -= 30;
+  health += randomInt(-5, 5);
+  health = Math.round(clamp(health, 1, 100));
+
+  return {
+    heartbeat,
+    temperature,
+    exhaustion,
+    recovery,
+    health,
+    wound
+  };
+}
+
+function renderVitals(data) {
+  heartbeatValue.textContent = `${data.heartbeat} BPM`;
+  temperatureValue.textContent = `${data.temperature.toFixed(1)} °C`;
+  exhaustionValue.textContent = `${data.exhaustion}/10`;
+  recoveryValue.textContent = `${data.recovery} hrs`;
+  healthValue.textContent = `${data.health}%`;
+  woundValue.textContent = data.wound;
+  heartbeatValue.classList.add("pulse");
+  resultsPanel.classList.remove("hidden");
   instructionsBtn.classList.remove("hidden");
-
-  resultsDiv.innerHTML = `
-    Heartbeat: ${heartbeat} BPM<br>
-    Temperature: ${temp} °C<br>
-    Exhaustion: ${exhaustion}/10<br>
-    Recovery Time: ${recovery} hrs<br>
-    Overall Health: ${health}%<br>
-    Wound Check: ${wound}
-  `;
 }
 
-// ================= INSTRUCTIONS =================
-instructionsBtn.onclick = () => {
-  const d = lastData;
-  let advice = "";
+function buildInstructions(data) {
+  const recommendations = [];
 
-  if (d.heartbeat > 100)
-    advice += "• Do breathing exercises<br>";
+  if (data.heartbeat > 100) {
+    recommendations.push("Do breathing exercises.");
+  }
 
-  if (d.exhaustion >= 7)
-    advice += "• You need 2 days bed rest<br>";
-  else if (d.exhaustion >= 5)
-    advice += "• You should rest<br>";
-  else
-    advice += "• No urgent rest needed<br>";
+  if (data.exhaustion >= 7) {
+    recommendations.push("You need at least 2 days of bed rest.");
+  } else if (data.exhaustion >= 5) {
+    recommendations.push("You should rest.");
+  } else {
+    recommendations.push("No urgent rest needed.");
+  }
 
-  if (d.health < 25)
-    advice += "• Seek critical medical care<br>";
-  else if (d.health < 50)
-    advice += "• Rest or take medication<br>";
+  if (data.health < 25) {
+    recommendations.push("Seek critical medical care.");
+  } else if (data.health < 50) {
+    recommendations.push("You should rest or take medication.");
+  }
 
-  if (d.temp > 38)
-    advice += "• Seek medication<br>";
-  else if (d.temp > 37)
-    advice += "• Use cooling methods<br>";
+  if (data.temperature > 37) {
+    recommendations.push("Use cooling methods (cold compress, hydration).");
+  }
+  if (data.temperature > 38) {
+    recommendations.push("Seek medication.");
+  }
 
-  if (d.wound.includes("Minor"))
-    advice += "• Clean and monitor wounds<br>";
-  else if (d.wound.includes("Major"))
-    advice += "• Seek medical attention<br>";
+  if (data.wound.includes("Minor")) {
+    recommendations.push("Clean and monitor wounds.");
+  } else if (data.wound.includes("Major")) {
+    recommendations.push("Seek medical attention.");
+  }
 
-  instructionsText.innerHTML = advice;
-  modal.classList.remove("hidden");
-};
+  if (!recommendations.length) {
+    recommendations.push("No urgent actions needed. Maintain hydration and routine monitoring.");
+  }
+
+  return recommendations.map((line) => `• ${line}`).join("<br>");
+}
 
 function closeModal() {
   modal.classList.add("hidden");
+  setStatus("Modal closed. Hover and hold over SCAN for another pass.");
 }
+
+function openInstructions() {
+  if (!lastData) {
+    setStatus("Complete a scan first.");
+    return;
+  }
+  instructionsText.innerHTML = buildInstructions(lastData);
+  modal.classList.remove("hidden");
+  setStatus("Hover and hold on Close to return.");
+}
+
+function completeScan() {
+  const data = generateVitals();
+  lastData = data;
+  renderVitals(data);
+  setStatus("Scan complete. Hover and hold over Instructions for guidance.");
+}
+
+function triggerScan() {
+  if (isScanning) return;
+  isScanning = true;
+  scanBtn.classList.add("locked");
+  instructionsBtn.classList.add("locked");
+  app.classList.add("scanning");
+  scanBeam.classList.add("active");
+  setStatus("Scanning in progress...");
+
+  window.setTimeout(() => {
+    scanBeam.classList.remove("active");
+    app.classList.remove("scanning");
+    isScanning = false;
+    scanBtn.classList.remove("locked");
+    instructionsBtn.classList.remove("locked");
+    completeScan();
+  }, 2400);
+}
+
+function activateTarget(target) {
+  const action = target?.dataset?.action;
+  if (!action) return;
+  if (action === "scan") triggerScan();
+  if (action === "instructions") openInstructions();
+  if (action === "close-modal") closeModal();
+}
+
+function drawHand(landmarks) {
+  overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+  overlayCtx.lineWidth = 2;
+  overlayCtx.strokeStyle = "rgba(122, 229, 255, 0.45)";
+  overlayCtx.fillStyle = "rgba(122, 229, 255, 0.65)";
+
+  const connections = window.HAND_CONNECTIONS || [];
+  for (const [start, end] of connections) {
+    const startPoint = landmarks[start];
+    const endPoint = landmarks[end];
+    const startX = (1 - startPoint.x) * overlayCanvas.width;
+    const startY = startPoint.y * overlayCanvas.height;
+    const endX = (1 - endPoint.x) * overlayCanvas.width;
+    const endY = endPoint.y * overlayCanvas.height;
+
+    overlayCtx.beginPath();
+    overlayCtx.moveTo(startX, startY);
+    overlayCtx.lineTo(endX, endY);
+    overlayCtx.stroke();
+  }
+
+  for (const point of landmarks) {
+    const x = (1 - point.x) * overlayCanvas.width;
+    const y = point.y * overlayCanvas.height;
+    overlayCtx.beginPath();
+    overlayCtx.arc(x, y, 3, 0, Math.PI * 2);
+    overlayCtx.fill();
+  }
+}
+
+function processGesture(landmarks) {
+  const now = performance.now();
+  const indexTip = landmarks[8];
+  const thumbTip = landmarks[4];
+  const cursorX = (1 - indexTip.x) * window.innerWidth;
+  const cursorY = indexTip.y * window.innerHeight;
+
+  const target = getHoveredTarget(cursorX, cursorY);
+  if (target !== hoverTarget) {
+    if (hoverTarget) hoverTarget.classList.remove("hovered");
+    hoverTarget = target;
+    hoverStartTime = now;
+  }
+
+  let holdProgress = 0;
+  if (hoverTarget) {
+    hoverTarget.classList.add("hovered");
+    holdProgress = ((now - hoverStartTime) / HOLD_DURATION_MS) * 100;
+  }
+
+  updateCursor(cursorX, cursorY, Boolean(hoverTarget), holdProgress);
+
+  const distance = Math.hypot(
+    thumbTip.x - indexTip.x,
+    thumbTip.y - indexTip.y,
+    thumbTip.z - indexTip.z
+  );
+  const isPinched = distance < 0.055;
+  const canActivate = now - lastActivationTime > ACTIVATION_COOLDOWN_MS;
+  const holdCompleted = hoverTarget && holdProgress >= 100;
+  const pinchTriggered = hoverTarget && isPinched && !wasPinched;
+
+  if ((holdCompleted || pinchTriggered) && canActivate) {
+    activateTarget(hoverTarget);
+    lastActivationTime = now;
+    hoverStartTime = now;
+  }
+
+  wasPinched = isPinched;
+}
+
+function onHandsResults(results) {
+  const landmarks = results.multiHandLandmarks?.[0];
+
+  if (!landmarks) {
+    if (handDetected) {
+      setStatus("Hand lost. Raise your hand to continue.");
+    }
+    handDetected = false;
+    overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    clearHoverState();
+    hideCursor();
+    wasPinched = false;
+    return;
+  }
+
+  if (!handDetected) {
+    setStatus("Hand detected. Hover and hold over the highlighted controls.");
+  }
+
+  handDetected = true;
+  drawHand(landmarks);
+  processGesture(landmarks);
+}
+
+async function startScanner() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    setStatus("Camera API unavailable in this browser.");
+    return;
+  }
+  if (typeof window.Hands === "undefined" || typeof window.Camera === "undefined") {
+    setStatus("Gesture tracking libraries failed to load.");
+    return;
+  }
+
+  setStatus("Initializing camera...");
+  resizeCanvas();
+
+  const hands = new Hands({
+    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+  });
+
+  hands.setOptions({
+    maxNumHands: 1,
+    modelComplexity: 1,
+    minDetectionConfidence: 0.7,
+    minTrackingConfidence: 0.7
+  });
+
+  hands.onResults(onHandsResults);
+
+  const camera = new Camera(video, {
+    onFrame: async () => {
+      await hands.send({ image: video });
+    },
+    width: 1280,
+    height: 720
+  });
+
+  try {
+    await camera.start();
+    setStatus("Camera active. Hover and hold over SCAN to begin.");
+  } catch (error) {
+    console.error(error);
+    setStatus("Camera permission denied or unavailable.");
+  }
+}
+
+window.addEventListener("resize", resizeCanvas);
+
+scanBtn.classList.remove("hidden");
+closeModalBtn.classList.remove("hidden");
+
+startScanner();
