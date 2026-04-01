@@ -13,11 +13,15 @@
     <div class="video-tint"></div>
     <div class="game-container">
         <canvas id="gameCanvas"></canvas>
+        <canvas id="overlayCanvas"></canvas>
 
         <header class="top-bar">
             <h1 class="title">SURVIVAL TRAINING SIM</h1>
             <p class="subtitle">Gesture-controlled zombie combat</p>
         </header>
+
+        <div class="action-button gesture-target back-btn" id="backButton" data-action="dashboard">BACK TO DASHBOARD</div>
+        <div class="action-button gesture-target start-btn" id="startButton" data-action="start">START GAME</div>
 
         <div class="ui-panel">
             <div class="score-board"><span>💀</span> <span id="scoreValue">0</span></div>
@@ -26,25 +30,39 @@
         </div>
 
         <div class="status-area">
-            <div class="hand-status">AIM: <span id="aimState">✅</span> <div id="aimLed" class="aim-icon active"></div></div>
-            <div class="hand-status">SHOOT: <span id="shootState">❌</span> <div id="fireLed" class="fire-icon"></div></div>
+            <div class="hand-status" id="startStatusRow">HOVER START: READY</div>
+            <div class="hand-status" id="shootStatusRow">SHOOT: <span id="shootState">❌</span> <div id="fireLed" class="fire-icon"></div></div>
+            <div class="hand-status" id="hoverStatusRow">HOVER BUTTONS: READY</div>
         </div>
 
-        <div class="gesture-panel">
+        <div class="gesture-panel gesture-panel-start">
             <h4>GESTURE GUIDE</h4>
-            OPEN PALM -> Aim mode<br>
+            HOVER + HOLD ON START -> Begin<br>
+            <span class="gesture-note">(camera hand tracking must see your hand)</span>
+        </div>
+
+        <div class="gesture-panel gesture-panel-play">
+            <h4>GESTURE GUIDE</h4>
             PINCH (thumb + index) -> Shoot<br>
-            <span class="gesture-note">(touch fingertips together)</span>
+            <span class="gesture-note">(shooting is active while game is running)</span>
+        </div>
+
+        <div class="gesture-panel gesture-panel-end">
+            <h4>GESTURE GUIDE</h4>
+            HOVER + HOLD ON BUTTONS -> Activate<br>
+            <span class="gesture-note">(restart and back are available after game over)</span>
         </div>
 
         <div id="instructionBox" class="instruction">
-            OPEN PALM = AIM (crosshair follows hand)<br>
+            Hover and hold START to begin<br>
             PINCH (thumb + index finger together) = SHOOT<br>
-            Kill zombie within 5 seconds or lose a life
+            Kill zombie within 5 seconds or lose a life<br>
+            After game over, hover and hold on RESTART or BACK
         </div>
-        <button class="restart-btn" id="restartButton">RESTART</button>
+        <div class="action-button gesture-target restart-btn" id="restartButton" data-action="restart">RESTART</div>
     </div>
 </div>
+<div id="gestureCursor" class="gesture-cursor hidden"></div>
 
 <!-- MediaPipe Libraries -->
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
