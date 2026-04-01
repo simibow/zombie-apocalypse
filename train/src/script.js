@@ -484,7 +484,7 @@
         if(instructionDiv && instructionDiv.style.opacity !== '0') {
             setTimeout(() => {
                 if(instructionDiv) instructionDiv.style.opacity = '0';
-            }, 6000);
+            }, 10000);
         }
     }
     
