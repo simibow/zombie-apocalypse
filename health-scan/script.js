@@ -1,8 +1,9 @@
 const app = document.getElementById("app");
 const video = document.getElementById("webcam");
 const overlayCanvas = document.getElementById("overlayCanvas");
-const overlayCtx = overlayCanvas.getContext("2d");
+const overlayCtx = overlayCanvas.getContext("2d"); //drawing tool for the canvas (it's used for the hand "skeleton")
 
+// Gets the interactive elements
 const scanBtn = document.getElementById("scanBtn");
 const instructionsBtn = document.getElementById("instructionsBtn");
 const scanBeam = document.getElementById("scanBeam");
@@ -13,6 +14,7 @@ const modal = document.getElementById("modal");
 const closeModalBtn = document.getElementById("closeModalBtn");
 const instructionsText = document.getElementById("instructionsText");
 
+// Gets placeholders where the after scanned values are shown
 const heartbeatValue = document.getElementById("heartbeatValue");
 const temperatureValue = document.getElementById("temperatureValue");
 const exhaustionValue = document.getElementById("exhaustionValue");
@@ -20,21 +22,24 @@ const recoveryValue = document.getElementById("recoveryValue");
 const healthValue = document.getElementById("healthValue");
 const woundValue = document.getElementById("woundValue");
 
-const HOLD_DURATION_MS = 900;
-const ACTIVATION_COOLDOWN_MS = 1000;
+const HOLD_DURATION_MS = 900; // Hover for 900ms to trigger a button
+const ACTIVATION_COOLDOWN_MS = 1000; // Meant to stop multiple follow-up triggers
 
-let handDetected = false;
-let isScanning = false;
-let hoverTarget = null;
-let hoverStartTime = 0;
-let lastActivationTime = 0;
-let wasPinched = false;
-let lastData = null;
+// The state of the hand 
+let handDetected = false; // Is the hand visible on the screen 
+let isScanning = false; // Is a scan running 
+let hoverTarget = null; // Which button is hovered
+let hoverStartTime = 0; // How long have you been hovering over an element
+let lastActivationTime = 0; // Check for the cooldown timer
+let wasPinched = false; // Pinch state 
+let lastData = null; // Latest scan data 
 
+// Keeps the numbers inside a min-max range 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
+// Generates the fake vitals DETAIL
 function randomInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
@@ -43,22 +48,26 @@ function randomFloat(min, max) {
   return Math.random() * (max - min) + min;
 }
 
+// Generates wound state; if it's around 30% then none, if 56% minor, if 14% major wounds
 function pickWoundState() {
   const roll = Math.random();
-  if (roll < 0.56) return "No wounds detected";
+  if (roll < 0.30) return "No wounds detected";
   if (roll < 0.86) return "Minor wounds detected";
   return "Major wounds detected";
 }
 
+// Updates the message 
 function setStatus(text) {
   statusText.textContent = text;
 }
 
+// Makes the "drawing canvas" or where your hands are detected the same size as the screen
 function resizeCanvas() {
   overlayCanvas.width = window.innerWidth;
   overlayCanvas.height = window.innerHeight;
 }
 
+// Resets the hover target and cursor progress circle after hovering out
 function clearHoverState() {
   if (hoverTarget) {
     hoverTarget.classList.remove("hovered");
@@ -69,6 +78,7 @@ function clearHoverState() {
   gestureCursor.classList.remove("targeting");
 }
 
+// DETAIL
 function getEligibleTargets() {
   const allTargets = Array.from(document.querySelectorAll(".gesture-target"));
   const isModalVisible = !modal.classList.contains("hidden");
@@ -81,6 +91,7 @@ function getEligibleTargets() {
   });
 }
 
+// DETAIL
 function getHoveredTarget(x, y) {
   const candidates = getEligibleTargets();
   for (const element of candidates) {
@@ -92,11 +103,13 @@ function getHoveredTarget(x, y) {
   return null;
 }
 
+// DETAIL
 function getActiveHoldDuration() {
   const isModalVisible = !modal.classList.contains("hidden");
   return isModalVisible ? 550 : HOLD_DURATION_MS;
 }
 
+// The cursor gets shown and moved DETAIL
 function updateCursor(x, y, isTargeting, holdProgress) {
   gestureCursor.classList.remove("hidden");
   gestureCursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
@@ -108,24 +121,29 @@ function updateCursor(x, y, isTargeting, holdProgress) {
   }
 }
 
+// When a hand is not detected the cursor is hidden and reset 
 function hideCursor() {
   gestureCursor.classList.add("hidden");
   gestureCursor.style.setProperty("--hold-progress", "0");
   gestureCursor.classList.remove("targeting");
 }
 
+// Generates random measurements within certain limits 
+// The recovery and the health are calculated based on the other values for more precision and realism in the values and recommendations
 function generateVitals() {
   const heartbeat = Math.random() < 0.8 ? randomInt(60, 100) : randomInt(101, 120);
   const temperature = Number(randomFloat(36.0, 39.0).toFixed(1));
   const exhaustion = randomInt(1, 10);
   const wound = pickWoundState();
 
+  // The recovery time is calculated based on the exhaustion, the fever, the detected wounds and is min-max 1-72 hours
   let recovery = exhaustion * 5 + randomInt(1, 12);
   if (temperature > 38) recovery += 12;
   if (wound === "Minor wounds detected") recovery += 6;
   if (wound === "Major wounds detected") recovery += 18;
   recovery = clamp(recovery, 1, 72);
 
+  // The health starts at 100 and drops based on the exhaustion, temp, heratbeat, wounds, gets rounded and kept in a range of 1-100
   let health = 100;
   health -= exhaustion * 7;
   health -= Math.max(0, (temperature - 36.8) * 16);
@@ -135,6 +153,7 @@ function generateVitals() {
   health += randomInt(-5, 5);
   health = Math.round(clamp(health, 1, 100));
 
+  // Returns all of the values it generated aka the whole vitals object
   return {
     heartbeat,
     temperature,
@@ -145,6 +164,7 @@ function generateVitals() {
   };
 }
 
+// Writes the received values in the UI with the according measurements 
 function renderVitals(data) {
   heartbeatValue.textContent = `${data.heartbeat} BPM`;
   temperatureValue.textContent = `${data.temperature.toFixed(1)} °C`;
@@ -152,14 +172,16 @@ function renderVitals(data) {
   recoveryValue.textContent = `${data.recovery} hrs`;
   healthValue.textContent = `${data.health}%`;
   woundValue.textContent = data.wound;
-  heartbeatValue.classList.add("pulse");
+  // Shows the panel with the vitals and the button for instructions
   resultsPanel.classList.remove("hidden");
   instructionsBtn.classList.remove("hidden");
 }
 
+// Writes the instructions in the instruction panel based on the generated values 
 function buildInstructions(data) {
   const recommendations = [];
 
+  // Rec. based on the heartbeat 
   if (data.heartbeat > 100) {
     recommendations.push(
       `Heartbeat ${data.heartbeat} BPM: Breathing exercise needed (pulse is high).`
@@ -170,6 +192,7 @@ function buildInstructions(data) {
     );
   }
 
+  // Rec. based on the exhaustion
   if (data.exhaustion >= 7) {
     recommendations.push(
       `Exhaustion ${data.exhaustion}/10: At least 2 days bed rest (severe fatigue).`
@@ -184,6 +207,7 @@ function buildInstructions(data) {
     );
   }
 
+  // Rec. based on the overall health
   if (data.health < 25) {
     recommendations.push(
       `Overall Health ${data.health}%: Seek critical medical care (dangerously low).`
@@ -198,6 +222,7 @@ function buildInstructions(data) {
     );
   }
 
+  // Rec. based on the temp
   if (data.temperature > 38) {
     recommendations.push(
       `Temperature ${data.temperature.toFixed(1)} °C: Medication + cooling needed (fever range).`
@@ -212,6 +237,7 @@ function buildInstructions(data) {
     );
   }
 
+  // Rec. based on the wound state
   if (data.wound.includes("Minor")) {
     recommendations.push(
       `Wounds: Minor wounds detected, clean and monitor (infection risk).`
@@ -226,6 +252,7 @@ function buildInstructions(data) {
     );
   }
 
+  // Rec. based on the recovery time
   recommendations.push(
     `Recovery ${data.recovery} hrs: Limit activity until this window passes.`
   );
@@ -233,6 +260,7 @@ function buildInstructions(data) {
   return recommendations.map((line) => `• ${line}`).join("<br>");
 }
 
+// Hides the instructions panel and resets the interactions 
 function closeModal() {
   modal.classList.add("hidden");
   clearHoverState();
@@ -240,6 +268,8 @@ function closeModal() {
   setStatus("Modal closed. Hover and hold over SCAN for another pass.");
 }
 
+// If a scan hasn't been done yet then give instructions on scanning first 
+// If it has been done show the values from the latest scan 
 function openInstructions() {
   if (!lastData) {
     setStatus("Complete a scan first.");
@@ -252,6 +282,7 @@ function openInstructions() {
   setStatus("Hover and hold on Close to return.");
 }
 
+// The action for the end of the scan; generate the values, store them, render them and then give the user instructions
 function completeScan() {
   const data = generateVitals();
   lastData = data;
@@ -259,6 +290,7 @@ function completeScan() {
   setStatus("Scan complete. Hover and hold over Instructions for guidance.");
 }
 
+//
 function triggerScan() {
   if (isScanning) return;
   isScanning = true;
