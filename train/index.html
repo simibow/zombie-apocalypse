@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Zombie Hunter: Hand Tracking Combat</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="src/script.js" defer=""></script>
+</head>
+<body>
+<div class="scanner-app">
+    <video id="webcam" autoplay playsinline muted></video>
+    <div class="video-tint"></div>
+    <div class="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <header class="top-bar">
+            <h1 class="title">SURVIVAL TRAINING SIM</h1>
+            <p class="subtitle">Gesture-controlled zombie combat</p>
+        </header>
+
+        <div class="ui-panel">
+            <div class="score-board"><span>💀</span> <span id="scoreValue">0</span></div>
+            <div class="timer-board"><span>⏱️</span> <span id="timerValue">0.0</span></div>
+            <div class="health-board"><span>❤️</span> <span id="healthValue">5</span></div>
+        </div>
+
+        <div class="status-area">
+            <div class="hand-status">AIM: <span id="aimState">✅</span> <div id="aimLed" class="aim-icon active"></div></div>
+            <div class="hand-status">SHOOT: <span id="shootState">❌</span> <div id="fireLed" class="fire-icon"></div></div>
+        </div>
+
+        <div class="gesture-panel">
+            <h4>GESTURE GUIDE</h4>
+            OPEN PALM -> Aim mode<br>
+            PINCH (thumb + index) -> Shoot<br>
+            <span class="gesture-note">(touch fingertips together)</span>
+        </div>
+
+        <div id="instructionBox" class="instruction">
+            OPEN PALM = AIM (crosshair follows hand)<br>
+            PINCH (thumb + index finger together) = SHOOT<br>
+            Kill zombie within 5 seconds or lose a life
+        </div>
+        <button class="restart-btn" id="restartButton">RESTART</button>
+    </div>
+</div>
+
+<!-- MediaPipe Libraries -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+</body>
+</html>
