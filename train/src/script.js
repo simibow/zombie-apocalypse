@@ -14,7 +14,7 @@
     
     // Load local zombie image
     const zombieImg = new Image();
-    zombieImg.src = "./assets/images/zombie.gif"; 
+    zombieImg.src = "../assets/images/zombie.gif"; 
     let zombieImageLoaded = false;
     zombieImg.onload = () => {
         zombieImageLoaded = true;

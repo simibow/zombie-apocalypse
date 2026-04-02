@@ -71,21 +71,32 @@ canvas {
     right: 0;
     z-index: 12;
     text-align: center;
-    padding: 0 1rem;
+    padding: 1 1rem;
+}
+
+.title-card {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 0.5rem 1.8rem 0.5rem;
+    background: url("../../assets/ui/heading_background.svg") center/100% 100% no-repeat;
 }
 
 .title {
-    margin: 0 0 0.35rem;
-    letter-spacing: 0.2em;
-    font-size: clamp(1.5rem, 3vw, 3rem);
-    color: #d7b98f;
+    margin: 0;
+    letter-spacing: 0.14em;
+    font-size: clamp(1.15rem, 2.3vw, 2.2rem);
+    color: #241b15;
+    text-shadow: 0 1px 0 rgba(255, 233, 202, 0.2);
 }
 
 .subtitle {
-    margin: 0;
-    font-size: clamp(0.95rem, 1.5vw, 1.35rem);
-    letter-spacing: 0.08em;
-    color: #b79974;
+    margin: 0.55rem 0 0;
+    font-size: clamp(0.82rem, 1.2vw, 1.02rem);
+    letter-spacing: 0.15em;
+    color: #d6c2aa;
+    text-transform: uppercase;
 }
 
 .ui-panel {
@@ -105,24 +116,18 @@ canvas {
 .timer-board {
     flex: 1;
     min-width: 0;
-    background: rgba(44, 34, 28, 0.82);
-    border: 1px solid #6a4832;
-    border-radius: 999px;
-    box-shadow:
-        0 0 0 1px rgba(154, 92, 45, 0.18) inset,
-        0 8px 18px rgba(0, 0, 0, 0.45);
-    padding: 0.6rem 1rem;
+    background: url("../../assets/ui/big_buttons.svg") center/100% 100% no-repeat;
+    padding: 1rem 1rem;
     font-size: clamp(0.95rem, 1.6vw, 1.3rem);
-    letter-spacing: 0.06em;
     font-weight: 700;
-    color: #e7d0ad;
+    color: #241b15;
     text-align: center;
 }
 
 .score-board span,
 .health-board span,
 .timer-board span {
-    color: #e7bf93;
+    color: #241b15;
 }
 
 .status-area {
@@ -132,7 +137,6 @@ canvas {
     transform: translateX(-50%);
     display: flex;
     justify-content: center;
-    gap: 0.75rem;
     z-index: 15;
     pointer-events: none;
 }
@@ -141,13 +145,11 @@ canvas {
     display: inline-flex;
     align-items: center;
     gap: 0.7rem;
-    background: rgba(44, 34, 28, 0.88);
-    border: 1px solid #6a4832;
-    border-radius: 999px;
-    padding: 0.42rem 1rem;
-    color: #dec39e;
-    letter-spacing: 0.08em;
-    font-size: 0.9rem;
+    background: url("../../assets/ui/big_buttons.svg") center/100% 100% no-repeat;
+    color: #2a2018;
+    font-size: 1.2rem;
+    padding: 2rem;
+    box-sizing: border-box;
     font-weight: 700;
 }
 
@@ -162,12 +164,10 @@ canvas {
 
 .aim-icon.active {
     background: #d9a970;
-    box-shadow: 0 0 12px rgba(217, 169, 112, 0.95);
 }
 
 .fire-icon.active {
     background: #f5934f;
-    box-shadow: 0 0 14px rgba(245, 147, 79, 0.95);
     animation: pulse 0.2s ease-out;
 }
 
@@ -182,24 +182,22 @@ canvas {
     }
 }
 
+#instruction-box{
+    width: 100%;
+}
+
 .instruction {
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
     z-index: 20;
-    width: min(92vw, 720px);
-    background: rgba(43, 33, 27, 0.95);
-    border: 1px solid #6a4832;
-    border-radius: 0.8rem;
-    box-shadow:
-        0 0 16px rgba(132, 79, 43, 0.35),
-        0 10px 46px rgba(0, 0, 0, 0.6);
-    color: #e0caab;
-    font-size: clamp(0.9rem, 1.8vw, 1.2rem);
-    line-height: 1.45;
+    width: 200%;
+    background: url("../../assets/ui/modal_background_wide.svg") center/100% 100% no-repeat;
+    color: #2e241b;
+    font-size: 1.2rem;
     font-weight: 600;
-    padding: 0.95rem 1.2rem;
+    padding: clamp(2rem, 3vw, 3rem) clamp(5rem, 5vw, 5rem);
     text-align: center;
     transition: opacity 1s;
     pointer-events: none;
@@ -210,27 +208,24 @@ canvas {
     top: 17rem;
     right: 5rem;
     z-index: 15;
-    width: min(400px, 40vw);
-    background: rgba(44, 34, 28, 0.88);
-    border: 1px solid #6a4832;
-    border-radius: 0.8rem;
-    box-shadow:
-        0 0 14px rgba(120, 70, 35, 0.25),
-        0 10px 28px rgba(0, 0, 0, 0.45);
-    color: #d7c1a2;
-    padding: 0.85rem 1rem;
+    background: url("../../assets/ui/text_background_side_slim.svg") center/100% 150% no-repeat;
+    color: #2f241b;
+   padding:
+    clamp(2rem, 4vw, 3rem)
+    clamp(2rem, 5vw, 4rem);
+    box-sizing: border-box;
     font-size: 1.5rem;
     pointer-events: none;
 }
 
 .gesture-panel h4 {
     margin: 0 0 0.45rem;
-    color: #cfb188;
+    color: #2b2018;
     font-size: 1.2rem;
 }
 
 .gesture-note {
-    color: #ad9274;
+    color: #3b2f24;
     font-size: 1rem;
 }
 
@@ -238,28 +233,23 @@ canvas {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid #8f5a34;
-    border-radius: 999px;
-    background: rgba(58, 39, 27, 0.76);
-    color: #dec39e;
-    letter-spacing: 0.13em;
-    font-size: 0.9rem;
+    background: url("../../assets/ui/big_buttons.svg") center/100% 100% no-repeat;
+    color: #221912;
+    font-size: 1.8rem;
     font-weight: 700;
-    padding: 0.72rem 1.15rem;
+    padding: 2rem 3rem;
     transition: transform 160ms ease, box-shadow 160ms ease, color 160ms ease, background 160ms ease;
     pointer-events: none;
 }
 
 .action-button.hovered {
     transform: scale(1.05);
-    box-shadow:
-        0 0 14px rgba(165, 98, 48, 0.55),
-        0 0 26px rgba(120, 70, 35, 0.35);
+    filter: brightness(1.08);
     color: #1b120c;
-    background: linear-gradient(180deg, #bb7a46, #8f532d);
 }
 
 .back-btn {
+    font-size: 1.5;
     position: absolute;
     top: 1.15rem;
     left: 1.2rem;
