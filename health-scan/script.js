@@ -20,6 +20,7 @@ const temperatureValue = document.getElementById("temperatureValue");
 const exhaustionValue = document.getElementById("exhaustionValue");
 const recoveryValue = document.getElementById("recoveryValue");
 const healthValue = document.getElementById("healthValue");
+const healthBarFill = document.getElementById("healthBarFill");
 const woundValue = document.getElementById("woundValue");
 
 const HOLD_DURATION_MS = 900; // Hover for 900ms to trigger a button
@@ -78,10 +79,13 @@ function clearHoverState() {
   gestureCursor.classList.remove("targeting");
 }
 
-// DETAIL
+// A gesture "focus system" that prevents background buttons from being triggered while popup is open and it removes interaction during scan
 function getEligibleTargets() {
+  // Collects all elements that are interactive + "array.from" turns the NodeList into an array so a filter can be used 
   const allTargets = Array.from(document.querySelectorAll(".gesture-target"));
+  // Checks if the pop up is visible 
   const isModalVisible = !modal.classList.contains("hidden");
+  // Removes targets that are disabled, checks where each target is, so that if a modal is open, only its targets are returned and if it is closed only non-modal targets are returned
   return allTargets.filter((target) => {
     const hidden = target.classList.contains("hidden") || target.classList.contains("locked");
     if (hidden) return false;
@@ -91,29 +95,39 @@ function getEligibleTargets() {
   });
 }
 
-// DETAIL
+// Converts the cursor coordinates into a UI element
 function getHoveredTarget(x, y) {
+  // Gets the filtered target list 
   const candidates = getEligibleTargets();
+  // Gets the screen "portion/ rectangle" for each target 
   for (const element of candidates) {
     const rect = element.getBoundingClientRect();
+    // Checks if the pointer coordinates are inside the rectangle and returns that element
     if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
       return element;
     }
   }
+  // Null means hovering nothing so the hold progress should reset 
   return null;
 }
 
-// DETAIL
+// Double checks weather the modal is visible 
 function getActiveHoldDuration() {
   const isModalVisible = !modal.classList.contains("hidden");
+  // When the modal is open it returns 550 ms to make the ineractions feel faster
+  // When the modal is closed it returns the defauld hold duration 
   return isModalVisible ? 550 : HOLD_DURATION_MS;
 }
 
-// The cursor gets shown and moved DETAIL
+// The cursor gets shown and moved
 function updateCursor(x, y, isTargeting, holdProgress) {
+  // Makes the cursor appear
   gestureCursor.classList.remove("hidden");
+  // Moves the cursor smoothly
   gestureCursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  // Adds a CSS variable that makes the ring fill animation on the cursor 
   gestureCursor.style.setProperty("--hold-progress", String(clamp(holdProgress, 0, 100)));
+  // Adds or removes the target class based on whether the cursor is over a valid target 
   if (isTargeting) {
     gestureCursor.classList.add("targeting");
   } else {
@@ -171,6 +185,12 @@ function renderVitals(data) {
   exhaustionValue.textContent = `${data.exhaustion}/10`;
   recoveryValue.textContent = `${data.recovery} hrs`;
   healthValue.textContent = `${data.health}%`;
+  if (healthBarFill) {
+    const ratio = clamp(data.health, 0, 100) / 100;
+    const hue = Math.round(8 + ratio * 102);
+    healthBarFill.style.setProperty("--health-scale", String(ratio));
+    healthBarFill.style.background = `linear-gradient(90deg, hsl(${hue} 72% 40%), hsl(${hue} 78% 58%))`;
+  }
   woundValue.textContent = data.wound;
   // Shows the panel with the vitals and the button for instructions
   resultsPanel.classList.remove("hidden");
@@ -290,7 +310,7 @@ function completeScan() {
   setStatus("Scan complete. Hover and hold over Instructions for guidance.");
 }
 
-//
+// Prevent double scanning by locking buttons an starting the scan animation
 function triggerScan() {
   if (isScanning) return;
   isScanning = true;
@@ -300,6 +320,7 @@ function triggerScan() {
   scanBeam.classList.add("active");
   setStatus("Scanning in progress...");
 
+  // After 2.4 secons unlock the buttons, stop the animation and finish the scan
   window.setTimeout(() => {
     scanBeam.classList.remove("active");
     app.classList.remove("scanning");
@@ -310,6 +331,7 @@ function triggerScan() {
   }, 2400);
 }
 
+// Reads the action and proceeds with a matching function
 function activateTarget(target) {
   const action = target?.dataset?.action;
   if (!action) return;
@@ -319,36 +341,48 @@ function activateTarget(target) {
   if (action === "dashboard") window.location.href = "../";
 }
 
+// Clear the old hand drawing and mske new lines/ points
 function drawHand(landmarks) {
   overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
   overlayCtx.lineWidth = 2;
   overlayCtx.strokeStyle = "rgba(193, 132, 79, 0.55)";
   overlayCtx.fillStyle = "rgba(231, 191, 147, 0.65)";
 
-  const connections = window.HAND_CONNECTIONS || [];
+  // Make the finger "bones"
+  // Predefined MediaPIpe list of landmark pairs
+  // Each pair says which two points should be connected by a line
+  const connections = window.HAND_CONNECTIONS || []; // || [] avoids crashing if it isn’t loaded
+  // Loops trough every "bone" pair 
   for (const [start, end] of connections) {
     const startPoint = landmarks[start];
     const endPoint = landmarks[end];
+    // MediaPipe gives normalized coordinates, so it converts to canvas pixels
+    // Uses 1-x so that it mirrors horisontally to match the mirrored webcam 
     const startX = (1 - startPoint.x) * overlayCanvas.width;
     const startY = startPoint.y * overlayCanvas.height;
     const endX = (1 - endPoint.x) * overlayCanvas.width;
     const endY = endPoint.y * overlayCanvas.height;
 
-    overlayCtx.beginPath();
-    overlayCtx.moveTo(startX, startY);
-    overlayCtx.lineTo(endX, endY);
-    overlayCtx.stroke();
+    // Draws each bone
+    overlayCtx.beginPath(); // a fresh line
+    overlayCtx.moveTo(startX, startY); // sets line start
+    overlayCtx.lineTo(endX, endY); // sets line end 
+    overlayCtx.stroke(); // renders the line
   }
 
+  // Draw each dot looping over all 21 hand landmarks
   for (const point of landmarks) {
+    // Converts each point to pixel position + mirror logic 
     const x = (1 - point.x) * overlayCanvas.width;
     const y = point.y * overlayCanvas.height;
     overlayCtx.beginPath();
+    // Creates a small circle and draws the dot
     overlayCtx.arc(x, y, 3, 0, Math.PI * 2);
     overlayCtx.fill();
   }
 }
 
+// Uses the index fingertip as a cursor position 
 function processGesture(landmarks) {
   const now = performance.now();
   const indexTip = landmarks[8];
@@ -356,6 +390,7 @@ function processGesture(landmarks) {
   const cursorX = (1 - indexTip.x) * window.innerWidth;
   const cursorY = indexTip.y * window.innerHeight;
 
+  // Detects if the hover target has changed and restarts the hold timer 
   const target = getHoveredTarget(cursorX, cursorY);
   if (target !== hoverTarget) {
     if (hoverTarget) hoverTarget.classList.remove("hovered");
@@ -363,6 +398,7 @@ function processGesture(landmarks) {
     hoverStartTime = now;
   }
 
+  // Check for how long the "hold" had been held (aka progress in percentages)
   let holdProgress = 0;
   const holdDuration = getActiveHoldDuration();
   if (hoverTarget) {
@@ -370,8 +406,10 @@ function processGesture(landmarks) {
     holdProgress = ((now - hoverStartTime) / holdDuration) * 100;
   }
 
+  // Change the visual cursor based on the hold progress
   updateCursor(cursorX, cursorY, Boolean(hoverTarget), holdProgress);
 
+  // Trigger either by completed hold or by a fresh pinch gesture.
   const distance = Math.hypot(
     thumbTip.x - indexTip.x,
     thumbTip.y - indexTip.y,
@@ -392,9 +430,11 @@ function processGesture(landmarks) {
   wasPinched = isPinched;
 }
 
+// Reads the hand that was first detected from MediaPipe results
 function onHandsResults(results) {
   const landmarks = results.multiHandLandmarks?.[0];
 
+  // If no hand was detected remove the skeleton, cursor and interaction options
   if (!landmarks) {
     if (handDetected) {
       setStatus("Hand lost. Raise your hand to continue.");
@@ -407,6 +447,7 @@ function onHandsResults(results) {
     return;
   }
 
+  // If a hand is detected draw the skeleton and cursor and process the gesture used
   if (!handDetected) {
     setStatus("Hand detected. Hover and hold over the highlighted controls.");
   }
@@ -416,40 +457,58 @@ function onHandsResults(results) {
   processGesture(landmarks);
 }
 
+// A check for browser API and MediaPipe scripts (aka make the app fail with grace instead of crash if a problem occurs)
 async function startScanner() {
-  if (!navigator.mediaDevices?.getUserMedia) {
+  if (!navigator.mediaDevices?.getUserMedia) { // this is the browser's camera access API
+    // If mediaDevices exists, check getUserMedia; if not return undefined instead of throwing an error
     setStatus("Camera API unavailable in this browser.");
     return;
   }
+  /* Hands and Camera are created by external script files loaded in HTML
+  Those libraries attach globals to window, so new Hands(...) and Camera(...) can be used later
+  If they fail to load then the globals are undefined, a message appears and it exits safely 
+  */
   if (typeof window.Hands === "undefined" || typeof window.Camera === "undefined") {
     setStatus("Gesture tracking libraries failed to load.");
     return;
   }
 
+  // Sets the canvas + Shows a status to the user 
   setStatus("Initializing camera...");
   resizeCanvas();
 
+  // Creates MediaPipe Hands model and tells it where to load model files from
   const hands = new Hands({
     locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
   });
 
+  // Configurations for the speed/ quality and confidence of the hands model
   hands.setOptions({
+    // Track only one hand for a simpler logic, and only one gesture source 
     maxNumHands: 1,
+    // Controlls the model quality, uses 1 because lower complexity is faster but can be less precise
     modelComplexity: 1,
+    // Criteria for initial hand detection, avoids random background shapes (if higher it might miss weak/ partial hands)
     minDetectionConfidence: 0.7,
+    // Criteria for ongoing hand tracking, if confidence drops it re-detects a hand (if higher it can "lose" hands especially in bad lighting)
     minTrackingConfidence: 0.7
   });
 
+  // Registers a callback function (it reads the landmarks and updates the rursor, hover progress, etc.); remove it and the app will run but wont react 
   hands.onResults(onHandsResults);
 
+  // Creates camera loop "helper" that is tied to the video element
   const camera = new Camera(video, {
     onFrame: async () => {
+      //It sends the current frame to the model
+      // await prevents stacking too many frames and keeps the order of the processing
       await hands.send({ image: video });
     },
     width: 1280,
     height: 720
   });
 
+  // Starts the camera and handles the permission
   try {
     await camera.start();
     setStatus("Camera active. Hover and hold over SCAN to begin.");
@@ -459,6 +518,7 @@ async function startScanner() {
   }
 }
 
+// Make the canvas responsive when resized + Ensure that the main controls are visible
 window.addEventListener("resize", resizeCanvas);
 
 scanBtn.classList.remove("hidden");
