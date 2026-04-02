@@ -1,8 +1,11 @@
-// ─── Hue sensor config ─────────────────────────────────
+// ======== Hue sensor config =============
 const HUE_MOTION_RID  = 'b45259b5-d7ec-40ae-9d9c-8da7a1658041';
 
-// ─── Sensor definitions ────────────────────────────────
-// Add/move sensors here. x/y match the SVG coordinates above.
+// == Sensor definitions ==
+// Each entry represents one physical (or planned) sensor on the floor map.
+// x/y are SVG coordinates matching the sensor dot positions in map.html.
+// hueRid: set to HUE_MOTION_RID if wired to a real Hue sensor, null if simulated.
+// To add a new sensor: copy an entry, give it a new key (e.g. S5), set x/y on the SVG.
 const SENSORS = {
   S1: { id: 'S1', label: 'Sensor S1', room: '2.506', x: 430, y: 505,
         hueRid: HUE_MOTION_RID, // real motion from Hue
@@ -18,7 +21,9 @@ const SENSORS = {
         notes: 'Central stairwell corridor' },
 };
 
-// ─── Room metadata ─────────────────────────────────────
+// ===== Room metadata ======
+// Displayed in the modal when a room is clicked on the map.
+// capacity: max occupancy, or null if not applicable (corridors, exits, etc.)
 const ROOMS = {
   '2.501': { name: 'Office North', type: 'Office', capacity: 8 },
   '2.502': { name: 'Corridor North', type: 'Corridor', capacity: null },
@@ -44,52 +49,77 @@ const ROOMS = {
   'Corridor': { name: 'Main Corridor', type: 'Corridor', capacity: null },
 };
 
-// ─── State ─────────────────────────────────────────────
+// ====== Application state =======
 const state = {
-  motion: false,        // from Hue
-  woz: {},              // { sensorId: bool } — wizard of oz heat per sensor
-  polling: false,
-  timer: null,
-  activeSensor: null,
+  motion: false,        // Latest motion value from the Hue sensor (true = motion detected)
+  woz: {},              // Wizard of Oz heat state per sensor: { sensorId: bool }
+  polling: false,    // Whether the Hue polling interval is currently active
+  timer: null,    // Reference to the setInterval timer for polling
+  activeSensor: null,   // ID of the sensor whose modal is currently open
 };
 
-// ─── Pan & Zoom ────────────────────────────────────────
-const canvas = document.getElementById('mapCanvas');
-const wrap   = document.getElementById('mapWrap');
-const video = document.getElementById('webcam');
+// ===== Elements refs ======
+const canvas = document.getElementById('mapCanvas'); // The pannable/zoomable SVG wrapper
+const wrap   = document.getElementById('mapWrap'); // The fixed viewport container
+const video = document.getElementById('webcam'); // Hidden webcam feed for MediaPipe
 const overlayCanvas = document.getElementById('overlayCanvas');
 const overlayCtx = overlayCanvas.getContext('2d');
 const gestureCursor = document.getElementById('gestureCursor');
 
-const HOLD_DURATION_MS = 800;
-const ACTIVATION_COOLDOWN_MS = 900;
+// ========== Gesture timing constants =============
+// How long (in ms) the user must hover over a button before it activates
+const HOLD_DURATION_MS = 1000;
+// Minimum time (in ms) between two activations, prevents double-triggers
+const ACTIVATION_COOLDOWN_MS = 1000;
+// CSS selector for all elements that can be gesture-activated
 const INTERACTIVE_SELECTOR = '.nav-link, #pollBtn, .zoom-btn, .reset-btn, .room, .sensor-group, .modal-close, #wozToggle, .toggle';
 
+// ===== Pan / zoom state =======
+// Current map translation and zoom level
 let tx = 40, ty = 20, scale = 1;
-let dragging = false, startX, startY, startTx, startTy;
+// Whether mouse-drag pan is active
+let dragging = false;
+// Drag start positions
+let startX, startY, startTx, startTy;
+// Gesture state
+// DOM element currently under the fingertip
 let hoverTarget = null;
+// When hovering over current target began
 let hoverStartTime = 0;
+// Timestamp of the last activation
 let lastActivationTime = 0;
+// Prevents re-triggering the same target immediately
 let activationLockTarget = null;
+// Used to calculate two-hand zoom delta
 let lastTwoHandPinchDistance = null;
+// Whether one-hand pinch-pan is in progress
 let pinchPanActive = false;
+// Previous pinch midpoint for delta pan
 let lastPinchPanX = 0;
 let lastPinchPanY = 0;
+// Whether a hand is currently visible
 let handDetected = false;
 
+// ============ Map transform =============
+// Applies the current tx/ty/scale to the map canvas element via CSS transform
 function applyTransform() {
   canvas.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
 }
 
+// Generic clamp utility
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
+// Resizes the gesture overlay canvas to always fill the viewport
 function resizeOverlay() {
   overlayCanvas.width = window.innerWidth;
   overlayCanvas.height = window.innerHeight;
 }
 
+// ====== Gesture cursor ==========
+// Moves the cursor to (x, y), updates the hold-progress ring, and applies
+// the 'targeting' highlight style when hovering over an interactive element
 function updateCursor(x, y, isTargeting, holdProgress) {
   gestureCursor.classList.remove('hidden');
   gestureCursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
@@ -97,12 +127,15 @@ function updateCursor(x, y, isTargeting, holdProgress) {
   gestureCursor.classList.toggle('targeting', isTargeting);
 }
 
+// Hides the cursor and resets its ring (called when no hand is visible)
 function hideCursor() {
   gestureCursor.classList.add('hidden');
   gestureCursor.classList.remove('targeting');
   gestureCursor.style.setProperty('--hold-progress', '0');
 }
 
+// Resets all hover-related state — called when the hand leaves the frame
+// or a two-hand gesture takes over
 function clearHoverState() {
   if (hoverTarget) hoverTarget.classList.remove('gesture-hovered');
   hoverTarget = null;
@@ -112,6 +145,9 @@ function clearHoverState() {
   gestureCursor.classList.remove('targeting');
 }
 
+// ===== Hit detection =====
+// Returns the closest interactive ancestor of whatever element is at (x, y).
+// Uses document.elementFromPoint so it works with the SVG map and DOM buttons alike.
 function getGestureTarget(x, y) {
   const element = document.elementFromPoint(x, y);
   if (!element) return null;
@@ -119,10 +155,14 @@ function getGestureTarget(x, y) {
   return directTarget || null;
 }
 
+// Fires a synthetic click on a target element so that existing onClick/addEventListener
+// handlers don't need to be duplicated for gesture interaction
 function dispatchGestureClick(target) {
   target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
 }
 
+// Zooms by `factor` centred on screen point (mx, my).
+// Used by both the scroll wheel handler and two-hand pinch gesture.
 function zoomAt(mx, my, factor) {
   tx = mx - (mx - tx) * factor;
   ty = my - (my - ty) * factor;
@@ -130,6 +170,9 @@ function zoomAt(mx, my, factor) {
   applyTransform();
 }
 
+// ====== Hand skeleton rendering ========
+// Draws skeleton lines and joint dots for all detected hands onto the overlay canvas.
+// Coordinates are mirrored on X (1 - x) to match the CSS-mirrored webcam video.
 function drawHands(landmarkSets) {
   overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
   overlayCtx.lineWidth = 2;
@@ -138,6 +181,7 @@ function drawHands(landmarkSets) {
 
   const connections = window.HAND_CONNECTIONS || [];
   for (const landmarks of landmarkSets) {
+    // Draw bones between connected landmark pairs
     for (const [start, end] of connections) {
       const a = landmarks[start];
       const b = landmarks[end];
@@ -147,6 +191,7 @@ function drawHands(landmarkSets) {
       overlayCtx.stroke();
     }
 
+    // Draw a dot at each joint
     for (const point of landmarks) {
       overlayCtx.beginPath();
       overlayCtx.arc((1 - point.x) * overlayCanvas.width, point.y * overlayCanvas.height, 3, 0, Math.PI * 2);
@@ -155,13 +200,19 @@ function drawHands(landmarkSets) {
   }
 }
 
+// ===== Hover and hold activation ==========
+// Called each frame with the index fingertip landmark.
+// Tracks which interactive element the fingertip is over, calculates hold progress,
+// and fires a click once the hold completes (if cooldown has elapsed).
 function handleHoverTargets(indexTip, now) {
   const cursorX = (1 - indexTip.x) * window.innerWidth;
   const cursorY = indexTip.y * window.innerHeight;
   const target = getGestureTarget(cursorX, cursorY);
 
+  // If the fingertip has moved to a new target, reset the hold timer
   if (target !== hoverTarget) {
     if (hoverTarget) hoverTarget.classList.remove('gesture-hovered');
+    // If moving away from the locked target, clear the lock
     if (activationLockTarget && target !== activationLockTarget) {
       activationLockTarget = null;
     }
@@ -169,6 +220,7 @@ function handleHoverTargets(indexTip, now) {
     hoverStartTime = now;
   }
 
+  // Calculate hold progress; locked targets show 0 to prevent instant re-trigger
   let holdProgress = 0;
   const isLockedTarget = Boolean(hoverTarget && hoverTarget === activationLockTarget);
   if (hoverTarget) {
@@ -178,19 +230,24 @@ function handleHoverTargets(indexTip, now) {
 
   updateCursor(cursorX, cursorY, Boolean(hoverTarget) && !isLockedTarget, holdProgress);
 
+  // Activate when hold completes and cooldown has passed
   const canActivate = now - lastActivationTime > ACTIVATION_COOLDOWN_MS;
   if (hoverTarget && !isLockedTarget && holdProgress >= 100 && canActivate) {
     dispatchGestureClick(hoverTarget);
+    // Lock to prevent immediate re-activation
     activationLockTarget = hoverTarget;
     lastActivationTime = now;
     hoverStartTime = now;
   }
 }
 
+// ===== Mouse / scroll / touch map controls =======
+// Start a mouse-drag pan (skip if clicking a room or sensor directly)
 wrap.addEventListener('mousedown', e => {
   if (e.target.closest('.sensor-group') || e.target.closest('.room')) return;
   dragging = true; startX = e.clientX; startY = e.clientY; startTx = tx; startTy = ty;
 });
+// Update pan while dragging
 window.addEventListener('mousemove', e => {
   if (!dragging) return;
   tx = startTx + (e.clientX - startX);
@@ -199,6 +256,7 @@ window.addEventListener('mousemove', e => {
 });
 window.addEventListener('mouseup', () => dragging = false);
 
+// Scroll-wheel zoom, centred on the mouse cursor position
 wrap.addEventListener('wheel', e => {
   e.preventDefault();
   const factor = e.deltaY < 0 ? 1.1 : 0.91;
@@ -212,7 +270,7 @@ wrap.addEventListener('wheel', e => {
   applyTransform();
 }, { passive: false });
 
-// Touch pan
+// Single-finger touch pan
 let lastTouch = null;
 wrap.addEventListener('touchstart', e => { lastTouch = e.touches[0]; }, { passive: true });
 wrap.addEventListener('touchmove', e => {
@@ -225,17 +283,21 @@ wrap.addEventListener('touchmove', e => {
 }, { passive: true });
 wrap.addEventListener('touchend', () => lastTouch = null);
 
+// Zoom buttons (+ / −) — zoom centred on the map viewport midpoint
 function zoom(f) {
   const cx = wrap.clientWidth / 2, cy = wrap.clientHeight / 2;
   zoomAt(cx, cy, f);
 }
 
+// Reset button — restores original pan position and scale
 function resetView() {
   tx = 40; ty = 20; scale = 1;
   applyTransform();
 }
 
-// ─── Room clicks ────────────────────────────────────────
+// ==== Room clicks ======
+// Attach a click listener to every SVG room shape.
+// Highlights the selected room and opens the info modal.
 document.querySelectorAll('.room').forEach(el => {
   el.addEventListener('click', () => {
     const rid = el.dataset.room;
@@ -245,12 +307,14 @@ document.querySelectorAll('.room').forEach(el => {
   });
 });
 
+// Populates and opens the modal for a given room ID.
+// Shows room name, type, capacity, and any sensors assigned to that room.
 function openRoomModal(rid) {
   const room = ROOMS[rid] || { name: rid, type: '—', capacity: null };
   document.getElementById('modalRoomId').textContent = rid;
   document.getElementById('modalRoomName').textContent = room.name + ' · ' + room.type;
 
-  // Find sensors in this room
+  // Find all sensors whose room field matches this room ID
   const sensors = Object.values(SENSORS).filter(s => s.room === rid);
   const sensorsHtml = sensors.length
     ? sensors.map(s => sensorRowHtml(s)).join('')
@@ -263,6 +327,7 @@ function openRoomModal(rid) {
   meta.push(`Room ID: <b>${rid}</b>`);
   document.getElementById('modalMeta').innerHTML = meta.join(' &nbsp;·&nbsp; ');
 
+  // Only show the Wizard of Oz heat toggle if this room has a sensor
   document.getElementById('wozRow').style.display = sensors.length ? 'flex' : 'none';
 
   if (sensors.length) {
@@ -273,7 +338,9 @@ function openRoomModal(rid) {
   document.getElementById('modal').classList.add('open');
 }
 
+// Builds the HTML for a sensor's motion + heat status rows inside the modal
 function sensorRowHtml(s) {
+  // Only use real Hue motion data if this sensor has a hueRid; otherwise show false
   const motion = s.hueRid ? state.motion : false;
   const heat   = state.woz[s.id] || false;
   return `
@@ -291,6 +358,8 @@ function sensorRowHtml(s) {
     </div>`;
 }
 
+// Opens the modal focused on a specific sensor dot (rather than a room).
+// Called by the onclick on SVG sensor group elements.
 function openSensorModal(sid) {
   const s = SENSORS[sid];
   state.activeSensor = sid;
@@ -307,30 +376,38 @@ function openSensorModal(sid) {
   document.getElementById('modal').classList.add('open');
 }
 
+// Closes the modal and deselects any highlighted room
 function closeModal() {
   document.getElementById('modal').classList.remove('open');
   document.querySelectorAll('.room').forEach(r => r.classList.remove('selected'));
   state.activeSensor = null;
 }
 
-// ─── Wizard of Oz toggle ────────────────────────────────
+// ===== Wizard of Oz heat simulation toggle ======
+// Flips the simulated heat state for the currently open sensor,
+// then re-renders the modal content and sensor dot on the map
 function toggleWoz() {
   if (!state.activeSensor) return;
   state.woz[state.activeSensor] = !state.woz[state.activeSensor];
   refreshWozToggle();
   updateSensorDots();
-  // Refresh modal content
+  // Re-render the sensor rows in the modal to reflect the new heat state
   const s = SENSORS[state.activeSensor];
   document.getElementById('modalSensors').innerHTML = sensorRowHtml(s);
 }
 
+// Syncs the toggle button's visual on/off state with the current WoZ value
 function refreshWozToggle() {
   const toggle = document.getElementById('wozToggle');
   const on = state.woz[state.activeSensor] || false;
   toggle.className = 'toggle' + (on ? ' on' : '');
 }
 
-// ─── Sensor dot rendering ──────────────────────────────
+// ====== Sensor dot rendering ======
+// Updates every sensor dot on the SVG map based on current motion + heat state:
+// Green  = motion AND heat detected
+// Red    = motion only (no heat)
+// Idle   = no activity
 function updateSensorDots() {
   Object.values(SENSORS).forEach(s => {
     const motion = s.hueRid ? state.motion : false;
@@ -362,17 +439,15 @@ function updateSensorDots() {
   });
 }
 
-// ─── Hue polling ───────────────────────────────────────
-// function ip()  { return document.getElementById('cfgIp').value.trim(); }
-// function key() { return document.getElementById('cfgKey').value.trim(); }
-
+// ==== Hue polling =====
+// Toggles the Hue polling on/off
 function togglePoll() {
   state.polling ? stopPoll() : startPoll();
   console.log("toggled polling")
 }
 
+// Starts the polling interval and kicks off the first request immediately
 function startPoll() {
-//   if (!key()) { alert('Enter your hue-application-key first'); return; }
   state.polling = true;
   document.getElementById('pollBtn').textContent = '⏹ Stop';
   document.getElementById('pollBtn').classList.add('stop');
@@ -382,6 +457,7 @@ function startPoll() {
   state.timer = setInterval(doPoll, 2500);
 }
 
+// Stops the polling interval and resets the button/status
 function stopPoll() {
   state.polling = false;
   clearInterval(state.timer);
@@ -391,14 +467,15 @@ function stopPoll() {
   console.log("stopped polling")
 }
 
+// Fetches the current motion state from the Node proxy (/api/hue),
+// updates state.motion, and re-renders all sensor dots
 async function doPoll() {
   try {
-    // const url = `/api/hue?ip=${encodeURIComponent(ip())}&resource=motion&rid=${HUE_MOTION_RID}`;
-    // const res = await fetch(url, { headers: { 'hue-application-key': key() } });
     const url = `/api/hue?resource=motion&rid=${HUE_MOTION_RID}`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
+    // Extract the boolean motion value from the Hue CLIP v2 response shape
     state.motion = data.data[0]?.motion?.motion ?? false;
     setStatus('connected', state.motion ? 'Motion detected!' : 'Live');
     console.log("Motion detected!")
@@ -408,17 +485,24 @@ async function doPoll() {
   }
 }
 
+// Updates the status indicator dot and label in the top bar
 function setStatus(s, label) {
   const dot = document.getElementById('sDot');
   dot.className = 'sdot' + (s === 'connected' ? ' on' : s === 'error' ? ' err' : '');
   document.getElementById('sLabel').textContent = label;
 }
 
-// ─── Gesture Tracking ──────────────────────────────────
+// ============== Gesture Tracking ==================
+// Called every frame by MediaPipe Hands with detection results.
+// Handles three interaction modes depending on how many hands are visible:
+// 0 hands → clear all gesture state
+// 2 hands → two-finger pinch zoom
+// 1 hand  → hover/hold activation OR one-hand pinch pan
 function onHandsResults(results) {
   const hands = results.multiHandLandmarks || [];
   const modalOpen = document.getElementById('modal')?.classList.contains('open');
 
+  // No hands detected
   if (!hands.length) {
     if (handDetected) setStatus('idle', 'No hand');
     handDetected = false;
@@ -434,7 +518,9 @@ function onHandsResults(results) {
   drawHands(hands);
   const now = performance.now();
 
+  // Two hands detected: pinch to zoom
   if (hands.length >= 2) {
+    // Use index fingertips of both hands as the two zoom points
     const a = hands[0][8];
     const b = hands[1][8];
     const ax = (1 - a.x) * window.innerWidth;
@@ -446,8 +532,9 @@ function onHandsResults(results) {
     const pinchDistance = Math.hypot(ax - bx, ay - by);
 
     if (lastTwoHandPinchDistance !== null) {
+      // Calculate zoom factor from change in distance between fingertips
       const factor = clamp(pinchDistance / lastTwoHandPinchDistance, 0.94, 1.06);
-      if (Math.abs(factor - 1) > 0.004) {
+      if (Math.abs(factor - 1) > 0.004) { // Dead zone to avoid jitter
         const rect = wrap.getBoundingClientRect();
         zoomAt(midpointX - rect.left, midpointY - rect.top, factor);
       }
@@ -460,27 +547,34 @@ function onHandsResults(results) {
     return;
   }
 
+  // One hand
   const primary = hands[0];
-  const indexTip = primary[8];
-  const thumbTip = primary[4];
+  const indexTip = primary[8]; // Index fingertip
+  const thumbTip = primary[4]; // Thumb tip
 
+  // Measure 2D distance between index and thumb to detect a pinch
   const oneHandPinchDistance = Math.hypot(
     thumbTip.x - indexTip.x,
     thumbTip.y - indexTip.y
   );
+  // Hysteresis thresholds: looser exit (0.16) than entry (0.11) to avoid flickering
   const oneHandPinchActive = pinchPanActive
     ? oneHandPinchDistance < 0.16
     : oneHandPinchDistance < 0.11;
 
+  // One-hand pinch = pan the map (only when modal is closed)
   if (oneHandPinchActive && !modalOpen) {
+    // Use midpoint of index and thumb as the pan anchor
     const pinchX = ((1 - indexTip.x) + (1 - thumbTip.x)) * 0.5 * window.innerWidth;
     const pinchY = (indexTip.y + thumbTip.y) * 0.5 * window.innerHeight;
 
     if (!pinchPanActive) {
+      // First frame of pinch — record start position
       pinchPanActive = true;
       lastPinchPanX = pinchX;
       lastPinchPanY = pinchY;
     } else {
+      // Subsequent frames — pan by delta
       tx += pinchX - lastPinchPanX;
       ty += pinchY - lastPinchPanY;
       applyTransform();
@@ -494,11 +588,15 @@ function onHandsResults(results) {
     return;
   }
 
+  // One hand, no pinch → normal hover/hold targeting
   pinchPanActive = false;
   lastTwoHandPinchDistance = null;
   handleHoverTargets(indexTip, now);
 }
 
+// ===== Gesture tracking initialisation =====
+// Sets up MediaPipe Hands with the webcam and starts processing frames.
+// maxNumHands: 2 to support both the pinch-zoom and hover-hold interactions.
 async function startGestureTracking() {
   if (!navigator.mediaDevices?.getUserMedia) {
     setStatus('error', 'Camera API missing');
@@ -514,8 +612,8 @@ async function startGestureTracking() {
     locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
   });
   hands.setOptions({
-    maxNumHands: 2,
-    modelComplexity: 1,
+    maxNumHands: 2, // Support two hands for pinch-zoom
+    modelComplexity: 1, // Full accuracy model
     minDetectionConfidence: 0.7,
     minTrackingConfidence: 0.7
   });
@@ -523,7 +621,7 @@ async function startGestureTracking() {
 
   const camera = new Camera(video, {
     onFrame: async () => {
-      await hands.send({ image: video });
+      await hands.send({ image: video }); // Feed each webcam frame to MediaPipe
     },
     width: 960,
     height: 540
@@ -537,9 +635,12 @@ async function startGestureTracking() {
   }
 }
 
-// ─── Init ──────────────────────────────────────────────
+//====== Init =======
+// Render initial (idle) sensor dot states on the map
 updateSensorDots();
+// Apply the default pan/zoom position
 applyTransform();
+// Size the gesture canvas to the viewport
 resizeOverlay();
 window.addEventListener('resize', resizeOverlay);
 startGestureTracking();
