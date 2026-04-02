@@ -56,11 +56,135 @@ const state = {
 // ─── Pan & Zoom ────────────────────────────────────────
 const canvas = document.getElementById('mapCanvas');
 const wrap   = document.getElementById('mapWrap');
+const video = document.getElementById('webcam');
+const overlayCanvas = document.getElementById('overlayCanvas');
+const overlayCtx = overlayCanvas.getContext('2d');
+const gestureCursor = document.getElementById('gestureCursor');
+
+const HOLD_DURATION_MS = 800;
+const ACTIVATION_COOLDOWN_MS = 900;
+const INTERACTIVE_SELECTOR = '.nav-link, #pollBtn, .zoom-btn, .reset-btn, .room, .sensor-group, .modal-close, #wozToggle, .toggle';
+
 let tx = 40, ty = 20, scale = 1;
 let dragging = false, startX, startY, startTx, startTy;
+let hoverTarget = null;
+let hoverStartTime = 0;
+let lastActivationTime = 0;
+let activationLockTarget = null;
+let lastTwoHandPinchDistance = null;
+let pinchPanActive = false;
+let lastPinchPanX = 0;
+let lastPinchPanY = 0;
+let handDetected = false;
 
 function applyTransform() {
   canvas.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function resizeOverlay() {
+  overlayCanvas.width = window.innerWidth;
+  overlayCanvas.height = window.innerHeight;
+}
+
+function updateCursor(x, y, isTargeting, holdProgress) {
+  gestureCursor.classList.remove('hidden');
+  gestureCursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  gestureCursor.style.setProperty('--hold-progress', String(clamp(holdProgress, 0, 100)));
+  gestureCursor.classList.toggle('targeting', isTargeting);
+}
+
+function hideCursor() {
+  gestureCursor.classList.add('hidden');
+  gestureCursor.classList.remove('targeting');
+  gestureCursor.style.setProperty('--hold-progress', '0');
+}
+
+function clearHoverState() {
+  if (hoverTarget) hoverTarget.classList.remove('gesture-hovered');
+  hoverTarget = null;
+  hoverStartTime = 0;
+  activationLockTarget = null;
+  gestureCursor.style.setProperty('--hold-progress', '0');
+  gestureCursor.classList.remove('targeting');
+}
+
+function getGestureTarget(x, y) {
+  const element = document.elementFromPoint(x, y);
+  if (!element) return null;
+  const directTarget = element.closest(INTERACTIVE_SELECTOR);
+  return directTarget || null;
+}
+
+function dispatchGestureClick(target) {
+  target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+}
+
+function zoomAt(mx, my, factor) {
+  tx = mx - (mx - tx) * factor;
+  ty = my - (my - ty) * factor;
+  scale = clamp(scale * factor, 0.3, 3);
+  applyTransform();
+}
+
+function drawHands(landmarkSets) {
+  overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+  overlayCtx.lineWidth = 2;
+  overlayCtx.strokeStyle = 'rgba(169, 203, 255, 0.52)';
+  overlayCtx.fillStyle = 'rgba(79, 142, 247, 0.65)';
+
+  const connections = window.HAND_CONNECTIONS || [];
+  for (const landmarks of landmarkSets) {
+    for (const [start, end] of connections) {
+      const a = landmarks[start];
+      const b = landmarks[end];
+      overlayCtx.beginPath();
+      overlayCtx.moveTo((1 - a.x) * overlayCanvas.width, a.y * overlayCanvas.height);
+      overlayCtx.lineTo((1 - b.x) * overlayCanvas.width, b.y * overlayCanvas.height);
+      overlayCtx.stroke();
+    }
+
+    for (const point of landmarks) {
+      overlayCtx.beginPath();
+      overlayCtx.arc((1 - point.x) * overlayCanvas.width, point.y * overlayCanvas.height, 3, 0, Math.PI * 2);
+      overlayCtx.fill();
+    }
+  }
+}
+
+function handleHoverTargets(indexTip, now) {
+  const cursorX = (1 - indexTip.x) * window.innerWidth;
+  const cursorY = indexTip.y * window.innerHeight;
+  const target = getGestureTarget(cursorX, cursorY);
+
+  if (target !== hoverTarget) {
+    if (hoverTarget) hoverTarget.classList.remove('gesture-hovered');
+    if (activationLockTarget && target !== activationLockTarget) {
+      activationLockTarget = null;
+    }
+    hoverTarget = target;
+    hoverStartTime = now;
+  }
+
+  let holdProgress = 0;
+  const isLockedTarget = Boolean(hoverTarget && hoverTarget === activationLockTarget);
+  if (hoverTarget) {
+    hoverTarget.classList.add('gesture-hovered');
+    holdProgress = isLockedTarget ? 0 : ((now - hoverStartTime) / HOLD_DURATION_MS) * 100;
+  }
+
+  updateCursor(cursorX, cursorY, Boolean(hoverTarget) && !isLockedTarget, holdProgress);
+
+  const canActivate = now - lastActivationTime > ACTIVATION_COOLDOWN_MS;
+  if (hoverTarget && !isLockedTarget && holdProgress >= 100 && canActivate) {
+    dispatchGestureClick(hoverTarget);
+    activationLockTarget = hoverTarget;
+    lastActivationTime = now;
+    hoverStartTime = now;
+  }
 }
 
 wrap.addEventListener('mousedown', e => {
@@ -103,10 +227,7 @@ wrap.addEventListener('touchend', () => lastTouch = null);
 
 function zoom(f) {
   const cx = wrap.clientWidth / 2, cy = wrap.clientHeight / 2;
-  tx = cx - (cx - tx) * f;
-  ty = cy - (cy - ty) * f;
-  scale = Math.min(3, Math.max(0.3, scale * f));
-  applyTransform();
+  zoomAt(cx, cy, f);
 }
 
 function resetView() {
@@ -290,9 +411,135 @@ async function doPoll() {
 function setStatus(s, label) {
   const dot = document.getElementById('sDot');
   dot.className = 'sdot' + (s === 'connected' ? ' on' : s === 'error' ? ' err' : '');
-//   document.getElementById('sLabel').textContent = label;
+  document.getElementById('sLabel').textContent = label;
+}
+
+// ─── Gesture Tracking ──────────────────────────────────
+function onHandsResults(results) {
+  const hands = results.multiHandLandmarks || [];
+  const modalOpen = document.getElementById('modal')?.classList.contains('open');
+
+  if (!hands.length) {
+    if (handDetected) setStatus('idle', 'No hand');
+    handDetected = false;
+    overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    clearHoverState();
+    hideCursor();
+    lastTwoHandPinchDistance = null;
+    pinchPanActive = false;
+    return;
+  }
+
+  handDetected = true;
+  drawHands(hands);
+  const now = performance.now();
+
+  if (hands.length >= 2) {
+    const a = hands[0][8];
+    const b = hands[1][8];
+    const ax = (1 - a.x) * window.innerWidth;
+    const ay = a.y * window.innerHeight;
+    const bx = (1 - b.x) * window.innerWidth;
+    const by = b.y * window.innerHeight;
+    const midpointX = (ax + bx) / 2;
+    const midpointY = (ay + by) / 2;
+    const pinchDistance = Math.hypot(ax - bx, ay - by);
+
+    if (lastTwoHandPinchDistance !== null) {
+      const factor = clamp(pinchDistance / lastTwoHandPinchDistance, 0.94, 1.06);
+      if (Math.abs(factor - 1) > 0.004) {
+        const rect = wrap.getBoundingClientRect();
+        zoomAt(midpointX - rect.left, midpointY - rect.top, factor);
+      }
+    }
+
+    lastTwoHandPinchDistance = pinchDistance;
+    pinchPanActive = false;
+    clearHoverState();
+    updateCursor(midpointX, midpointY, true, 0);
+    return;
+  }
+
+  const primary = hands[0];
+  const indexTip = primary[8];
+  const thumbTip = primary[4];
+
+  const oneHandPinchDistance = Math.hypot(
+    thumbTip.x - indexTip.x,
+    thumbTip.y - indexTip.y
+  );
+  const oneHandPinchActive = pinchPanActive
+    ? oneHandPinchDistance < 0.16
+    : oneHandPinchDistance < 0.11;
+
+  if (oneHandPinchActive && !modalOpen) {
+    const pinchX = ((1 - indexTip.x) + (1 - thumbTip.x)) * 0.5 * window.innerWidth;
+    const pinchY = (indexTip.y + thumbTip.y) * 0.5 * window.innerHeight;
+
+    if (!pinchPanActive) {
+      pinchPanActive = true;
+      lastPinchPanX = pinchX;
+      lastPinchPanY = pinchY;
+    } else {
+      tx += pinchX - lastPinchPanX;
+      ty += pinchY - lastPinchPanY;
+      applyTransform();
+      lastPinchPanX = pinchX;
+      lastPinchPanY = pinchY;
+    }
+
+    lastTwoHandPinchDistance = null;
+    clearHoverState();
+    updateCursor(pinchX, pinchY, true, 0);
+    return;
+  }
+
+  pinchPanActive = false;
+  lastTwoHandPinchDistance = null;
+  handleHoverTargets(indexTip, now);
+}
+
+async function startGestureTracking() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    setStatus('error', 'Camera API missing');
+    return;
+  }
+  if (typeof window.Hands === 'undefined' || typeof window.Camera === 'undefined') {
+    setStatus('error', 'Gesture libs missing');
+    return;
+  }
+
+  resizeOverlay();
+  const hands = new Hands({
+    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+  });
+  hands.setOptions({
+    maxNumHands: 2,
+    modelComplexity: 1,
+    minDetectionConfidence: 0.7,
+    minTrackingConfidence: 0.7
+  });
+  hands.onResults(onHandsResults);
+
+  const camera = new Camera(video, {
+    onFrame: async () => {
+      await hands.send({ image: video });
+    },
+    width: 960,
+    height: 540
+  });
+
+  try {
+    await camera.start();
+    setStatus('idle', 'Gesture control ready');
+  } catch (error) {
+    setStatus('error', 'Camera blocked');
+  }
 }
 
 // ─── Init ──────────────────────────────────────────────
 updateSensorDots();
 applyTransform();
+resizeOverlay();
+window.addEventListener('resize', resizeOverlay);
+startGestureTracking();

@@ -9,6 +9,7 @@
   <script src="src/map.js" defer=""></script>
 </head>
 <body>
+<video id="webcam" autoplay playsinline muted></video>
 
 <!-- Top bar -->
 <div class="topbar">
@@ -228,6 +229,7 @@
 
     </svg>
   </div>
+  <canvas id="overlayCanvas"></canvas>
 
   <!-- Zoom controls -->
   <div class="zoom-controls">
@@ -239,9 +241,10 @@
 
 <!-- Sensor tooltip -->
 <div class="sensor-tooltip" id="sensorTooltip"></div>
+<div id="gestureCursor" class="gesture-cursor hidden"></div>
 
 <!-- Room / Sensor Modal -->
-<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+<div class="modal-overlay" id="modal">
   <div class="modal">
     <button class="modal-close" onclick="closeModal()">×</button>
     <div class="modal-room-id" id="modalRoomId">—</div>
@@ -258,5 +261,8 @@
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
 </body>
 </html>
