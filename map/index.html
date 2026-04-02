@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Floor Map · Second Floor</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/map_style.css">
+  <script src="src/map.js" defer=""></script>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <a class="nav-link" href="/">← Dashboard</a>
+    <div class="floor-label">TQ · <span>Second Floor</span></div>
+  </div>
+  <div class="topbar-right">
+    <div class="legend">
+      <div class="leg"><div class="leg-dot" style="background:var(--green)"></div> Human</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--red)"></div> Zombie</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--sensor-idle)"></div> Idle</div>
+    </div>
+    <div class="config-row">
+      <!-- <input class="config-input" id="cfgIp" placeholder="Bridge IP" value="192.168.178.28">
+      <input class="config-input wide" id="cfgKey" placeholder="hue-application-key"> -->
+      <button class="btn-sm" id="pollBtn" onclick="togglePoll()">▶ Start</button>
+    </div>
+    <!--Probably remove this div -->
+    <div class="status-dot-wrap">
+      <div class="sdot" id="sDot"></div>
+      <span id="sLabel">Idle</span>
+    </div>
+  </div>
+</div>
+
+<!-- Map -->
+<div class="map-wrap" id="mapWrap">
+  <div id="mapCanvas">
+    <svg id="floorSvg" xmlns="http://www.w3.org/2000/svg" width="1100" height="820" viewBox="0 0 1100 820">
+      <defs>
+        <filter id="glow-green" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="6" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="glow-red" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="5" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!-- WING 5.2 (left side — rooms 2.501–2.523)          -->
+      <!-- ═══════════════════════════════════════════════════ -->
+
+      <!-- Outer walls / corridor background -->
+      <rect x="30" y="30" width="560" height="770" rx="3" fill="#12161f" stroke="#2a3350" stroke-width="2"/>
+
+      <!-- Corridor fill -->
+      <rect x="50" y="50" width="520" height="730" rx="2" fill="#141926"/>
+
+      <!-- Top section - rooms 2.501 area -->
+      <rect x="50" y="50" width="520" height="180" rx="0" fill="#141926"/>
+
+      <!-- Room 2.501 -->
+      <rect class="room" data-room="2.501" x="310" y="55" width="255" height="170" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="437" y="145" text-anchor="middle">2.501</text>
+
+      <!-- Room 2.503 -->
+      <rect class="room" data-room="2.503" x="55" y="140" width="155" height="90" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="132" y="192" text-anchor="middle">2.503</text>
+
+      <!-- Room 2.504 -->
+      <rect class="room" data-room="2.504" x="55" y="238" width="155" height="90" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="132" y="290" text-anchor="middle">2.504</text>
+
+      <!-- Room 2.505 (open / corridor zone) -->
+      <rect class="room" data-room="2.505" x="55" y="336" width="155" height="90" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5" opacity="0.6"/>
+      <text class="room-label" x="132" y="388" text-anchor="middle">2.505</text>
+
+      <!-- Corridor label 2.502 -->
+      <text class="room-label" x="240" y="238" text-anchor="middle" font-size="10">2.502</text>
+
+      <!-- Stairwell / lift core (green zone) -->
+      <rect x="230" y="238" width="140" height="200" rx="3" fill="#1a2a1a" stroke="#2a4a2a" stroke-width="1.5"/>
+      <text class="room-label" x="300" y="342" text-anchor="middle" font-size="9" fill="#3a6a3a">STAIRS / LIFT</text>
+
+      <!-- Separation wall mid-floor -->
+      <line x1="50" y1="448" x2="570" y2="448" stroke="#2a3350" stroke-width="2"/>
+
+      <!-- Lower section rooms 2.506-2.511 -->
+
+      <!-- Room 2.506 label (corridor zone right) -->
+      <text class="room-label" x="460" y="490" text-anchor="middle" font-size="10">2.506</text>
+
+      <!-- Room 2.507 -->
+      <rect class="room" data-room="2.507" x="295" y="460" width="120" height="70" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="355" y="500" text-anchor="middle">2.507</text>
+
+      <!-- Room 2.508 -->
+      <rect class="room" data-room="2.508" x="160" y="460" width="120" height="70" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="220" y="500" text-anchor="middle">2.508</text>
+
+      <!-- Room 2.509 -->
+      <rect class="room" data-room="2.509" x="228" y="545" width="120" height="70" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="288" y="585" text-anchor="middle">2.509</text>
+
+      <!-- Room 2.510 -->
+      <rect class="room" data-room="2.510" x="160" y="630" width="120" height="70" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="220" y="672" text-anchor="middle">2.510</text>
+
+      <!-- Room 2.511 (large) -->
+      <rect class="room" data-room="2.511" x="55" y="715" width="340" height="80" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="225" y="762" text-anchor="middle">2.511</text>
+
+      <!-- Room 2.521 -->
+      <rect class="room" data-room="2.521" x="140" y="730" width="160" height="65" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5" opacity="0.8"/>
+      <text class="room-label" x="220" y="768" text-anchor="middle" font-size="9">2.521</text>
+
+      <!-- Rooms 2.522 / 2.523 at bottom -->
+      <rect class="room" data-room="2.522" x="100" y="750" width="90" height="45" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="145" y="778" text-anchor="middle" font-size="9">2.522</text>
+
+      <rect class="room" data-room="2.523" x="210" y="750" width="90" height="45" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="255" y="778" text-anchor="middle" font-size="9">2.523</text>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!-- WING 4.2 (rooms 2.400–2.406)                     -->
+      <!-- ═══════════════════════════════════════════════════ -->
+
+      <!-- Wing outer wall -->
+      <rect x="640" y="30" width="160" height="760" rx="3" fill="#12161f" stroke="#2a3350" stroke-width="2"/>
+      <rect x="654" y="45" width="132" height="745" rx="2" fill="#141926"/>
+
+      <!-- Wing label -->
+      <text class="room-label" x="720" y="28" text-anchor="middle" font-size="9" fill="#4a5470">WING B</text>
+
+      <!-- Stairwell top of wing -->
+      <rect x="660" y="50" width="120" height="100" rx="3" fill="#1a2a1a" stroke="#2a4a2a" stroke-width="1.5"/>
+      <text class="room-label" x="720" y="105" text-anchor="middle" font-size="9" fill="#3a6a3a">STAIRS</text>
+
+      <!-- Room 2.400 label (corridor) -->
+      <text class="room-label" x="720" y="175" text-anchor="middle" font-size="10">2.400</text>
+
+      <!-- Room 2.401 -->
+      <rect class="room" data-room="2.401" x="660" y="185" width="120" height="70" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="720" y="225" text-anchor="middle">2.401</text>
+
+      <!-- Room 2.402 (large central room) -->
+      <rect class="room" data-room="2.402" x="660" y="295" width="120" height="200" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="720" y="400" text-anchor="middle">2.402</text>
+
+      <!-- Divider -->
+      <line x1="640" y1="510" x2="800" y2="510" stroke="#2a3350" stroke-width="1.5" stroke-dasharray="6,4"/>
+
+      <!-- Room 2.403 -->
+      <rect class="room" data-room="2.403" x="668" y="525" width="100" height="70" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="718" y="565" text-anchor="middle">2.403</text>
+
+      <!-- Room 2.404 -->
+      <rect class="room" data-room="2.404" x="668" y="615" width="100" height="70" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="718" y="655" text-anchor="middle">2.404</text>
+
+      <!-- 2.405 label (corridor) -->
+      <text class="room-label" x="718" y="708" text-anchor="middle" font-size="10">2.405</text>
+
+      <!-- Room 2.406 -->
+      <rect class="room" data-room="2.406" x="668" y="715" width="100" height="60" rx="3"
+            fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="718" y="750" text-anchor="middle">2.406</text>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!-- CONNECTING STAIRS BETWEEN LEVELS                  -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <rect x="590" y="150" width="60" height="40" fill="#141926" stroke="#2a3350" stroke-width="1"/>
+      <text class="room-label" x="620" y="176" text-anchor="middle" font-size="8">stairs</text>
+
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!-- SENSOR NODES — hardcode positions here             -->
+      <!-- ═══════════════════════════════════════════════════ -->
+
+      <!-- Sensor S1 — corridor near 2.507/2.508 -->
+      <g class="sensor-group" data-sensor="S1" data-room="2.506" onclick="openSensorModal('S1')">
+        <circle class="sensor-pulse" id="pulse-S1" cx="430" cy="505" r="14" fill="none" stroke="#3a4560" stroke-width="1.5"/>
+        <circle id="dot-S1" cx="430" cy="505" r="7" fill="var(--sensor-idle)" stroke="#fff" stroke-width="1.5"/>
+      </g>
+
+      <!-- Sensor S2 — room 2.501 -->
+      <g class="sensor-group" data-sensor="S2" data-room="2.501" onclick="openSensorModal('S2')">
+        <circle class="sensor-pulse" id="pulse-S2" cx="437" cy="130" r="14" fill="none" stroke="#3a4560" stroke-width="1.5"/>
+        <circle id="dot-S2" cx="437" cy="130" r="7" fill="var(--sensor-idle)" stroke="#fff" stroke-width="1.5"/>
+      </g>
+
+      <!-- Sensor S3 — room 2.402 (right wing) -->
+      <g class="sensor-group" data-sensor="S3" data-room="2.402" onclick="openSensorModal('S3')">
+        <circle class="sensor-pulse" id="pulse-S3" cx="720" cy="395" r="14" fill="none" stroke="#3a4560" stroke-width="1.5"/>
+        <circle id="dot-S3" cx="720" cy="395" r="7" fill="var(--sensor-idle)" stroke="#fff" stroke-width="1.5"/>
+      </g>
+
+      <!-- Sensor S4 — corridor near stairs -->
+      <g class="sensor-group" data-sensor="S4" data-room="Corridor" onclick="openSensorModal('S4')">
+        <circle class="sensor-pulse" id="pulse-S4" cx="300" cy="342" r="14" fill="none" stroke="#3a4560" stroke-width="1.5"/>
+        <circle id="dot-S4" cx="300" cy="342" r="7" fill="var(--sensor-idle)" stroke="#fff" stroke-width="1.5"/>
+      </g>
+
+      <!-- Sensor labels -->
+      <text x="444" y="502" font-size="8" fill="#8899bb" font-family="DM Mono" pointer-events="none">S1</text>
+      <text x="444" y="127" font-size="8" fill="#8899bb" font-family="DM Mono" pointer-events="none">S2</text>
+      <text x="727" y="392" font-size="8" fill="#8899bb" font-family="DM Mono" pointer-events="none">S3</text>
+      <text x="307" y="339" font-size="8" fill="#8899bb" font-family="DM Mono" pointer-events="none">S4</text>
+
+    </svg>
+  </div>
+
+  <!-- Zoom controls -->
+  <div class="zoom-controls">
+    <button class="zoom-btn" onclick="zoom(1.2)">+</button>
+    <button class="zoom-btn" onclick="zoom(0.833)">-</button>
+    <button class="reset-btn" onclick="resetView()">FIT</button>
+  </div>
+</div>
+
+<!-- Sensor tooltip -->
+<div class="sensor-tooltip" id="sensorTooltip"></div>
+
+<!-- Room / Sensor Modal -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <div class="modal-room-id" id="modalRoomId">—</div>
+    <div class="modal-room-name" id="modalRoomName">—</div>
+
+    <div class="modal-sensors" id="modalSensors"></div>
+
+    <div class="modal-meta" id="modalMeta"></div>
+
+    <div class="woz-toggle-row" id="wozRow">
+      <div class="woz-label">Heat presence <em>(Wizard of Oz)</em></div>
+      <div class="toggle" id="wozToggle" onclick="toggleWoz()"></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
