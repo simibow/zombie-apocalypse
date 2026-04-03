@@ -176,8 +176,8 @@ function zoomAt(mx, my, factor) {
 function drawHands(landmarkSets) {
   overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
   overlayCtx.lineWidth = 2;
-  overlayCtx.strokeStyle = 'rgba(169, 203, 255, 0.52)';
-  overlayCtx.fillStyle = 'rgba(79, 142, 247, 0.65)';
+  overlayCtx.strokeStyle = "rgba(193, 132, 79, 0.55)";
+  overlayCtx.fillStyle = "rgba(231, 191, 147, 0.65)";
 
   const connections = window.HAND_CONNECTIONS || [];
   for (const landmarks of landmarkSets) {
@@ -318,7 +318,7 @@ function openRoomModal(rid) {
   const sensors = Object.values(SENSORS).filter(s => s.room === rid);
   const sensorsHtml = sensors.length
     ? sensors.map(s => sensorRowHtml(s)).join('')
-    : '<div style="font-size:12px;color:var(--muted);padding:10px 0">No sensor assigned to this room.</div>';
+    : '<div style="font-size:16px;color:var(--muted);padding:10px 0">No sensor assigned to this room.</div>';
 
   document.getElementById('modalSensors').innerHTML = sensorsHtml;
 
@@ -345,13 +345,13 @@ function sensorRowHtml(s) {
   const heat   = state.woz[s.id] || false;
   return `
     <div class="sensor-row">
-      <span class="sensor-row-label">📡 ${s.label}</span>
+      <span class="sensor-row-label"> ${s.label}</span>
       <span class="sensor-row-val ${motion ? 'motion-yes' : 'motion-no'}">
         ${motion ? '● Motion' : '○ No motion'}
       </span>
     </div>
     <div class="sensor-row">
-      <span class="sensor-row-label">🌡 Heat presence</span>
+      <span class="sensor-row-label"> Heat presence</span>
       <span class="sensor-row-val ${heat ? 'heat-yes' : 'heat-no'}">
         ${heat ? '● Warm' : '○ Cool'}
       </span>
