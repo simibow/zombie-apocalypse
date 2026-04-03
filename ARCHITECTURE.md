@@ -1,8 +1,9 @@
 # Project Architecture
 This document explains how the app is structured, what each part is responsible for, and how the parts work together.
 ![Architecture Diagram](assets/images/architecture_diagram.png)
+![Architecture Diagram Sensors](assets/images/software-zombies.drawio.png)
 
-## 1. Architecture In One Sentence
+## 1. Summary
 This project is a multi-screen web app where a Node/Express server hosts static pages, and each page runs its own gesture-driven frontend logic using MediaPipe Hands.
 
 ## 2. System Context
@@ -10,7 +11,7 @@ User + Webcam -> Browser -> (MediaPipe + Server) -> Hue
 
 - The browser is the center (UI, input, gesture tracking, gameplay, map interactions).
 - The server mainly serves files and provides one proxy API endpoint for Hue.
-- Hue is only used by map mode and is optional.
+- Hue is only used by map mode and is optional. The app can still run without it, but there will be no live sensor data.
 
 ## 3. Main Modules And Responsibilities
 Dashboard -> Health / Train / Map
@@ -19,7 +20,7 @@ Module summary:
 - `Dashboard`: entry screen, routes to other modes with hover-and-hold gesture.
 - `Health Scan`: simulated vitals + health recommendations modal + gesture-only interactions.
 - `Train`: zombie shooter with gesture-based start/restart and pinch shooting during gameplay.
-- `Map`: pannable/zoomable SVG map + room/sensor modals + optional Hue motion polling.
+- `Map`: pannable/zoomable SVG map + room/sensor modals + Hue motion polling.
 - `Server`: static file hosting and Hue API proxy.
 - `Shared assets`: common SVG HUD/buttons/backgrounds and image assets reused across screens.
 
@@ -80,24 +81,35 @@ Why a proxy exists:
 - Centralizes bridge request handling in one place.
 - Makes frontend request shape simple (`/api/hue`).
 
-## 7. Directory Architecture
+## 7. Directory Structure
+```
 /
-├── index.html, style.css, script.js         -> Dashboard module
-├── health-scan/                             -> Health module
+├── index.html
+├── style.css
+├── script.js                -> Dashboard module
+├── health-scan/             -> Health module
 │   ├── index.html
-│   ├── css/style.css
-│   └── src/script.js
-├── train/                                   -> Train module
+│   ├── css/
+│   │   └── style.css
+│   └── src/
+│       └── script.js
+├── train/                   -> Train module
 │   ├── index.html
-│   ├── css/style.css
-│   └── src/script.js
-├── map/                                     -> Map module
+│   ├── css/
+│   │   └── style.css
+│   └── src/
+│       └── script.js
+├── map/                     -> Map module
 │   ├── index.html
-│   ├── css/map_style.css
-│   └── src/map.js
-├── assets/ui/                               -> Shared SVG UI system
-├── assets/images/                           -> Shared image assets
-└── server.js                                -> Backend entry
+│   ├── css/
+│   │   └── map_style.css
+│   └── src/
+│       └── map.js
+├── assets/
+│   ├── ui/                  -> Shared SVG UI system
+│   └── images/              -> Shared image assets
+└── server.js                -> Backend entry
+```
 
 - Put feature-specific behavior in that feature folder.
 - Put reusable visuals in `assets/`.
@@ -133,3 +145,4 @@ Backend avoids business logic; frontend owns interaction state while server most
 ## 11. Future improvements
 - Move gesture helpers into a shared utility module to remove duplicated logic.
 - Move Hues from hardcoded values into global variables.
+- Create a CSS for common styling among all pages
