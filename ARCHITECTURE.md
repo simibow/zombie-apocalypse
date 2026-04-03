@@ -1,5 +1,6 @@
 # Project Architecture
 This document explains how the app is structured, what each part is responsible for, and how the parts work together.
+![Architecture Diagram](assets/images/architecture_diagram.png)
 
 ## 1. Architecture In One Sentence
 This project is a multi-screen web app where a Node/Express server hosts static pages, and each page runs its own gesture-driven frontend logic using MediaPipe Hands.
