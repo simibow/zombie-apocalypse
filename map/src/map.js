@@ -5,7 +5,17 @@ const HUE_MOTION_RID  = 'b45259b5-d7ec-40ae-9d9c-8da7a1658041';
 // Each entry represents one physical (or planned) sensor on the floor map.
 // x/y are SVG coordinates matching the sensor dot positions in map.html.
 // hueRid: set to HUE_MOTION_RID if wired to a real Hue sensor, null if simulated.
-// To add a new sensor: copy an entry, give it a new key (e.g. S5), set x/y on the SVG.
+// To add a new sensor: copy this entry, give it a new key (e.g. S5), set x/y on the SVG.
+// S5: {
+//   id: 'S5',
+//   label: 'Sensor S5',          // Display name shown in the modal
+//   room: 'X.XXX',               // Must match a ROOMS key or 'Corridor'
+//   x: ?,                        // Same cx value as the SVG dot (for reference)
+//   y: ?,                        // Same cy value as the SVG dot (for reference)
+//   hueRid: HUE_MOTION_RID,      // Set a new HUE_MOTION_RID if wired to real Hue sensor
+//   //       ↑ set to null if this is a simulated / future sensor
+//   notes: 'Describe physical location here',
+// },
 const SENSORS = {
   S1: { id: 'S1', label: 'Sensor S1', room: '2.506', x: 430, y: 505,
         hueRid: HUE_MOTION_RID, // real motion from Hue
@@ -23,7 +33,13 @@ const SENSORS = {
 
 // ===== Room metadata ======
 // Displayed in the modal when a room is clicked on the map.
-// capacity: max occupancy, or null if not applicable (corridors, exits, etc.)
+// To add a new room (Don't forget to also define it in the html file):
+//'X.XXX': { name: 'Your Room Name', type: 'Office', capacity: 6 },
+//                                        ^ pick one:        ^ null if not applicable
+//                'Office' | 'Meeting' | 'Open plan' | 'Utility' | 'Corridor' | 'Exit'
+//                                                             
+//};
+// capacity: max occupancy, or null if not applicable (for corridors, exits, etc.)
 const ROOMS = {
   '2.501': { name: 'Office North', type: 'Office', capacity: 8 },
   '2.502': { name: 'Corridor North', type: 'Corridor', capacity: null },

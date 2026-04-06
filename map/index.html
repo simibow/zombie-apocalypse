@@ -59,6 +59,21 @@
           <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
         </filter>
       </defs>
+      <!--How to add a new room-->
+      <!--Uncomment this code block, place in the appropriate order among all rooms and set the following values -->
+      <!--To find coordinates: open in a browser, right-click → Inspect → hover over elements to read their positions-->
+      <!-- Don't forget to also define it in map.js: Look for 'const ROOMS'-->
+      <!-- 
+        data-room — the room ID string, must exactly match the key you add in JS
+        x, y — top-left corner of the room in SVG coordinates
+        width, height — size of the room
+        Text x = rect x + width / 2 (horizontal center)
+        Text y = rect y + height / 2 + 4 (vertical center, +4 for optical baseline offset) 
+      -->
+      <!-- Room X.XXX (number of the room; omit if it is a corridor, bathroom, etc) -->
+      <!-- <rect class="room" data-room="X.XXX" x="?" y="?" width="?" height="?" rx="3"
+        fill="var(--room-fill)" stroke="var(--room-stroke)" stroke-width="1.5"/>
+      <text class="room-label" x="?" y="?" text-anchor="middle">X.XXX</text> -->
 
       <!-- ═══════════════════════════════════════════════════ -->
       <!-- WING 5.2 (left side — rooms 2.501–2.523)          -->
@@ -205,6 +220,21 @@
       <!-- ═══════════════════════════════════════════════════ -->
       <!-- SENSOR NODES — hardcode positions here             -->
       <!-- ═══════════════════════════════════════════════════ -->
+      <!-- Sensor SX — describe location here -->
+      <!-- How to add a new sensor -->
+      <!--Uncomment this code block, place in the appropriate order among all sensors and set the following values -->
+      <!-- Don't forget to also configure in map.js: look for const SENSORS -->
+      <!-- 
+      data-room — must match a key in ROOMS (or 'Corridor' for unlabelled zones)
+      Both cx / cy on the two circles — the SVG coordinate where the dot sits on the map
+      Label x = cx + 7 (places "SX" number of sensor text just to the right of the dot)
+      Label y = cy - 3 (aligns vertically with dot centre) 
+      -->
+      <!-- <g class="sensor-group" data-sensor="S5" data-room="X.XXX" onclick="openSensorModal('S5')">
+        <circle class="sensor-pulse" id="pulse-S5" cx="?" cy="?" r="14" fill="none" stroke="#3a4560" stroke-width="1.5"/>
+        <circle id="dot-S5" cx="?" cy="?" r="7" fill="var(--sensor-idle)" stroke="#fff" stroke-width="1.5"/>
+      </g>
+      <text x="?" y="?" font-size="8" fill="#231a14" font-family="sans-serif" pointer-events="none">S5</text> -->
 
       <!-- Sensor S1 — corridor near 2.507/2.508 -->
       <g class="sensor-group" data-sensor="S1" data-room="2.506" onclick="openSensorModal('S1')">
