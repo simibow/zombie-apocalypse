@@ -283,7 +283,7 @@ img.status-dot {
 .zoom-controls {
   position: absolute;
   bottom: 24px;
-  right: 24px;
+  right: 50px;
   display: flex;
   flex-direction: column;
   gap: 4px;

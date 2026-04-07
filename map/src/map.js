@@ -17,7 +17,8 @@ const HUE_MOTION_RID  = 'b45259b5-d7ec-40ae-9d9c-8da7a1658041';
 //   notes: 'Describe physical location here',
 // },
 const SENSORS = {
-  S1: { id: 'S1', label: 'Sensor S1', room: '2.506', x: 430, y: 505,
+  // S1: { id: 'S1', label: 'Sensor S1', room: '2.506', x: 430, y: 505,
+  S1: { id: 'S1', label: 'Sensor S1', room: '2.507', x: 430, y: 505,
         hueRid: HUE_MOTION_RID, // real motion from Hue
         notes: 'Corridor between rooms 2.507 and 2.508' },
   S2: { id: 'S2', label: 'Sensor S2', room: '2.501', x: 437, y: 130,
@@ -26,7 +27,8 @@ const SENSORS = {
   S3: { id: 'S3', label: 'Sensor S3', room: '2.402', x: 720, y: 395,
         hueRid: null,
         notes: 'Wing B — large room 2.402' },
-  S4: { id: 'S4', label: 'Sensor S4', room: 'Corridor', x: 300, y: 342,
+  // S4: { id: 'S4', label: 'Sensor S4', room: 'Corridor', x: 300, y: 342,
+  S4: { id: 'S4', label: 'Sensor S4', room: 'Stairwell', x: 300, y: 342,
         hueRid: null,
         notes: 'Central stairwell corridor' },
 };
@@ -63,6 +65,7 @@ const ROOMS = {
   '2.405': { name: 'Corridor B South', type: 'Corridor', capacity: null },
   '2.406': { name: 'Exit / Stairwell B', type: 'Exit', capacity: null },
   'Corridor': { name: 'Main Corridor', type: 'Corridor', capacity: null },
+  'Stairwell': { name: 'Stairwell / Lift Core', type: 'Corridor', capacity: null },
 };
 
 // ====== Application state =======

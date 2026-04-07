@@ -27,7 +27,7 @@
     
     // Game state
     let score = 0;
-    let health = 5;
+    let health = 3;
     let gameOver = false;
     let hasGameStarted = false;
     let currentZombie = null;
@@ -634,7 +634,7 @@
         clearHoverState();
         hideCursor();
         score = 0;
-        health = 5;
+        health = 3;
         hasGameStarted = true;
         gameOver = false;
         currentZombie = null;
