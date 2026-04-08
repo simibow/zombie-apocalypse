@@ -140,16 +140,13 @@
         }
     }
     
-    function processButtonGestures(indexTip, now) {
-        if(hasGameStarted && !gameOver) {
-            clearHoverState();
-            hideCursor();
-            return false;
-        }
-
+    function processButtonGestures(indexTip, now, allowedActions = null, hideWithoutTarget = false) {
         const cursorX = (1 - indexTip.x) * window.innerWidth;
         const cursorY = indexTip.y * window.innerHeight;
-        const target = getHoveredTarget(cursorX, cursorY);
+        let target = getHoveredTarget(cursorX, cursorY);
+        if(target && Array.isArray(allowedActions) && !allowedActions.includes(target.dataset.action)) {
+            target = null;
+        }
         
         if(target !== hoverTarget) {
             if(hoverTarget) hoverTarget.classList.remove('hovered');
@@ -161,6 +158,11 @@
         if(hoverTarget) {
             hoverTarget.classList.add('hovered');
             holdProgress = ((now - hoverStartTime) / HOLD_DURATION_MS) * 100;
+        }
+
+        if(!hoverTarget && hideWithoutTarget) {
+            hideCursor();
+            return false;
         }
         
         updateCursor(cursorX, cursorY, Boolean(hoverTarget), holdProgress);
@@ -542,9 +544,17 @@
             processButtonGestures(indexTip, now);
             return;
         }
-        
-        clearHoverState();
-        hideCursor();
+
+        const backActivated = processButtonGestures(indexTip, now, ['dashboard'], true);
+        if(backActivated) {
+            return;
+        }
+
+        if(hoverTarget && hoverTarget.dataset?.action === 'dashboard') {
+            isShooting = false;
+            updateUI();
+            return;
+        }
         
         const wasShooting = isShooting;
         isShooting = (pinchDistance < PINCH_THRESHOLD);

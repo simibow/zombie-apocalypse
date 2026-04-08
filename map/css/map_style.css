@@ -197,6 +197,38 @@ img.status-dot {
 }
 .map-wrap:active { cursor: grabbing; }
 
+.map-gesture-help {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 8;
+  max-width: 320px;
+  padding: 12px 14px;
+  border: 1px solid rgba(35, 26, 20, 0.6);
+  border-radius: 10px;
+  background: rgba(198, 180, 159, 0.9);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.map-gesture-help h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.map-gesture-help p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.map-gesture-help p + p {
+  margin-top: 6px;
+}
+
 /* Grid overlay */
 .map-wrap::before {
   content: '';
@@ -254,6 +286,42 @@ img.status-dot {
   fill: #231a14;
   pointer-events: none;
   user-select: none;
+}
+
+.you-are-here-pulse {
+  fill: var(--orange);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: youAreHerePulse 1.8s ease-out infinite;
+}
+
+.you-are-here-ring {
+  fill: #efe5d4;
+  stroke: var(--orange);
+  stroke-width: 1.8;
+}
+
+.you-are-here-core {
+  fill: var(--orange);
+}
+
+.you-are-here-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  fill: var(--orange);
+}
+
+@keyframes youAreHerePulse {
+  0% {
+    opacity: 0.82;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
 }
 
 /* Sensor dots */
@@ -527,3 +595,20 @@ img.status-dot {
   z-index: 20;
 }
 .sensor-tooltip.visible { opacity: 1; }
+
+@media (max-width: 920px) {
+  .map-gesture-help {
+    max-width: 260px;
+    right: 12px;
+    top: 12px;
+    padding: 10px 12px;
+  }
+
+  .map-gesture-help h3 {
+    font-size: 11px;
+  }
+
+  .map-gesture-help p {
+    font-size: 10px;
+  }
+}

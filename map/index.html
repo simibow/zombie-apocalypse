@@ -267,9 +267,24 @@
       <text x="727" y="392" font-size="8" fill="#231a14" font-family="sans-serif" pointer-events="none">S3</text>
       <text x="307" y="339" font-size="8" fill="#231a14" font-family="sans-serif" pointer-events="none">S4</text>
 
+      <!-- You are here marker -->
+      <g class="you-are-here" aria-label="You are here marker">
+        <circle class="you-are-here-pulse" cx="372" cy="534" r="12"></circle>
+        <circle class="you-are-here-ring" cx="372" cy="534" r="9"></circle>
+        <circle class="you-are-here-core" cx="372" cy="534" r="4"></circle>
+      </g>
+      <text class="you-are-here-label" x="388" y="538" pointer-events="none">YOU ARE HERE</text>
+
     </svg>
   </div>
   <canvas id="overlayCanvas"></canvas>
+
+  <div class="map-gesture-help" aria-live="polite">
+    <h3>Gesture Controls</h3>
+    <p>Hover and hold on any button, room, or sensor to activate it.</p>
+    <p>Pinch with one hand and drag to pan around the floor.</p>
+    <p>Use two hands and move fingertips apart/together to zoom.</p>
+  </div>
 
   <!-- Zoom controls -->
   <div class="zoom-controls">
