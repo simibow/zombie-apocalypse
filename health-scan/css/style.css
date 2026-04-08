@@ -321,6 +321,7 @@ body {
   font-size: clamp(1rem, 1.8vw, 1.25rem);
   letter-spacing: 0.11em;
   text-transform: uppercase;
+  margin-top: -50px;
 }
 
 .instructions-text {
@@ -338,6 +339,8 @@ body {
   margin-top: 0.7rem;
   width: min(86vw, 360px);
   align-self: center;
+  position: relative;
+  top: 100px;
 }
 
 .hidden {
